@@ -4,6 +4,7 @@ import { callRace, firstPlace, seatsOf, tally, type Result } from '../election';
 import type { Broadcast, Station } from '../types';
 import { STATION_COLORS } from '../colors';
 import { Answer } from './Answer';
+import { drawCard, shareCard } from '../card';
 
 const STEP_MS = 1900;
 
@@ -16,6 +17,20 @@ export default function DistrictView({ b, result }: { b: Broadcast; result: Resu
   const [counted, setCounted] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [open, setOpen] = useState<Station | null>(null);
+  const [preview, setPreview] = useState<{ url: string; cv: HTMLCanvasElement } | null>(null);
+  const [toast, setToast] = useState('');
+  const flash = (m: string) => {
+    setToast(m);
+    setTimeout(() => setToast(''), 2200);
+  };
+  const makeCard = async () => {
+    const cv = await drawCard(b, result, seats);
+    setPreview({ url: cv.toDataURL('image/png'), cv });
+  };
+  const copyLink = async () => {
+    await navigator.clipboard.writeText(location.href);
+    flash('선거구 링크를 복사했어요');
+  };
   const total = d.stations.length;
   const done = counted >= total;
 
@@ -78,6 +93,16 @@ export default function DistrictView({ b, result }: { b: Broadcast; result: Resu
           <button className="btn" onClick={() => setPlaying((p) => !p)}>
             {playing ? '❚❚ 잠시 멈춤' : '▶ 계속'}
           </button>
+        )}
+        {done && (
+          <>
+            <button className="btn share" onClick={makeCard}>
+              결과 카드 만들기
+            </button>
+            <button className="btn ghost" onClick={copyLink}>
+              링크 복사
+            </button>
+          </>
         )}
         {!done && (
           <button className="btn ghost" onClick={() => setCounted(total)}>
@@ -152,6 +177,28 @@ export default function DistrictView({ b, result }: { b: Broadcast; result: Resu
         </section>
       </div>
 
+      {preview && (
+        <div className="drawer-bg card-bg" onClick={() => setPreview(null)}>
+          <div className="card-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="결과 카드">
+            <img src={preview.url} alt={`「${d.text}」 개표 결과 카드`} />
+            <div className="controls">
+              <button
+                className="btn primary"
+                onClick={async () => {
+                  const r = await shareCard(preview.cv, d.text, location.href);
+                  if (r === 'saved') flash('이미지를 저장했어요');
+                }}
+              >
+                공유 · 저장
+              </button>
+              <button className="btn ghost" onClick={() => setPreview(null)}>
+                닫기
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {toast && <div className="toast">{toast}</div>}
       {open && <StationDrawer st={open} names={d.names} onClose={() => setOpen(null)} />}
     </div>
   );
