@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { modelLabel, placeOf, stationLabel, timeKST } from '../data';
+import { loadDetail, modelLabel, placeOf, stationLabel, timeKST } from '../data';
 import { callRace, firstPlace, seatsOf, tally, type Result } from '../election';
-import type { Broadcast, Station } from '../types';
+import type { Broadcast, Citation, Station } from '../types';
 import { STATION_COLORS } from '../colors';
 import { Answer } from './Answer';
 import { drawCard, shareCard } from '../card';
@@ -199,12 +199,24 @@ export default function DistrictView({ b, result }: { b: Broadcast; result: Resu
         </div>
       )}
       {toast && <div className="toast">{toast}</div>}
-      {open && <StationDrawer st={open} names={d.names} onClose={() => setOpen(null)} />}
+      {open && <StationDrawer st={open} week={d.week} slug={d.slug} names={d.names} onClose={() => setOpen(null)} />}
     </div>
   );
 }
 
-function StationDrawer({ st, names, onClose }: { st: Station; names: Record<string, string>; onClose: () => void }) {
+function StationDrawer({ st, week, slug, names, onClose }: { st: Station; week: string; slug: string; names: Record<string, string>; onClose: () => void }) {
+  const [detail, setDetail] = useState<{ text: string; citations: Citation[] } | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    loadDetail(week, slug).then(
+      (x) => alive && setDetail(x.stations[st.model] ?? { text: '', citations: [] }),
+      () => alive && setFailed(true),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [week, slug, st.model]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     addEventListener('keydown', k);
@@ -225,9 +237,13 @@ function StationDrawer({ st, names, onClose }: { st: Station; names: Record<stri
             </li>
           ))}
         </ol>
-        <h3>근거로 든 출처 {st.citations.length}곳</h3>
+        <h3>근거로 든 출처 {st.cites}곳</h3>
+        {failed && <p className="dim">답변 원문을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>}
+        {!detail && !failed && <p className="dim">투표함 여는 중…</p>}
+        {detail && (
+        <>
         <ul className="cites">
-          {st.citations.map((c) => (
+          {detail.citations.map((c) => (
             <li key={c.url}>
               <a href={c.url} target="_blank" rel="noreferrer noopener">
                 {c.title || c.domain}
@@ -235,13 +251,15 @@ function StationDrawer({ st, names, onClose }: { st: Station; names: Record<stri
               <span>{c.domain}</span>
             </li>
           ))}
-          {!st.citations.length && <li className="dim">출처 없이 답함</li>}
+          {!detail.citations.length && <li className="dim">출처 없이 답함</li>}
         </ul>
         <h3>답변 원문</h3>
         <p className="legend-inline">
           <mark className="m1">1위로 뽑은 후보</mark> <mark className="mx">투표지에 오른 후보</mark>
         </p>
-        <Answer text={st.text} ballot={st.ballot} names={names} />
+        <Answer text={detail.text} ballot={st.ballot} names={names} />
+        </>
+        )}
         <p className="dim">출처: GenRank.com</p>
       </aside>
     </div>

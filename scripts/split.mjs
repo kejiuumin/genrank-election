@@ -1,0 +1,46 @@
+// broadcast.json 을 가볍게: AI 답변 원문과 출처는 선거구별 파일(d/{slug}.json)로 떼어 내고,
+// 후보 이름표는 실제 투표지에 나온 후보만 남긴다. 투표소를 열 때만 그 선거구 파일을 받는다.
+// 사용: node scripts/split.mjs 2026-12-20   (snapshot.mjs 는 저장할 때 자동으로 부른다)
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
+
+const OUT = new URL('../public/data/', import.meta.url);
+
+const ballotName = (d, id) => d.stations.flatMap((s) => s.ballot).find((c) => c.id === id)?.name;
+
+export async function writeSplit(broadcast) {
+  const dir = new URL(`${broadcast.week}/d/`, OUT);
+  await mkdir(dir, { recursive: true });
+  const districts = [];
+  for (const d of broadcast.districts) {
+    const detail = { slug: d.slug, week: d.week, stations: {} };
+    // 후보 id(UUID)를 선거구 안에서만 쓰는 짧은 번호로 바꾸고, 이름은 names 한 곳에만 둔다
+    const short = new Map();
+    const sid = (id) => {
+      if (!short.has(id)) short.set(id, short.size.toString(36));
+      return short.get(id);
+    };
+    const stations = d.stations.map(({ text, citations, ballot, ...st }) => {
+      detail.stations[st.model] = { text: text ?? '', citations: citations ?? [] };
+      return { ...st, ballot: ballot.map((c) => ({ id: sid(c.id), rank: c.rank })), cites: (citations ?? []).length };
+    });
+    const previous = d.previous && {
+      week: d.previous.week,
+      ballots: Object.fromEntries(Object.entries(d.previous.ballots).map(([m, list]) => [m, list.map((c) => ({ id: sid(c.id), rank: c.rank }))])),
+    };
+    const names = Object.fromEntries([...short].map(([id, s]) => [s, d.names[id] ?? ballotName(d, id) ?? id]));
+    await writeFile(new URL(`${encodeURIComponent(d.slug)}.json`, dir), JSON.stringify(detail));
+    districts.push({ ...d, stations, previous, names });
+  }
+  const light = { ...broadcast, districts, split: true };
+  await writeFile(new URL(`${broadcast.week}/broadcast.json`, OUT), JSON.stringify(light));
+  return light;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const week = process.argv[2];
+  const full = JSON.parse(await readFile(new URL(`${week}/broadcast.json`, OUT), 'utf8'));
+  if (full.split) throw new Error('이미 나눈 파일입니다');
+  const light = await writeSplit(full);
+  console.log(`${week}: 선거구 파일 ${light.districts.length}개, broadcast.json ${(JSON.stringify(light).length / 1024).toFixed(0)}KB`);
+}

@@ -19,8 +19,15 @@ export interface Station {
   measuredAt: string;
   status: 'ok' | 'empty' | 'failed';
   ballot: Candidate[];
-  citations: Citation[];
-  text: string;
+  /** 출처 수. 답변 원문·출처 목록은 선거구 파일(d/{slug}.json)에 따로 있다 */
+  cites: number;
+}
+
+/** 선거구 파일: 투표소를 열 때만 받는다 */
+export interface DistrictDetail {
+  slug: string;
+  week: string;
+  stations: Record<string, { text: string; citations: Citation[] }>;
 }
 
 /** 선거구 = GenRank.com이 측정한 질문 하나 */

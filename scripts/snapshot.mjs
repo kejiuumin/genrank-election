@@ -4,6 +4,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { LOCALS, PROVINCES } from './provinces.mjs';
+import { writeSplit } from './split.mjs';
 
 const BASE = 'https://www.genrank.com/api/v2';
 const OUT = new URL('../public/data/', import.meta.url);
@@ -152,7 +153,7 @@ async function main() {
     districts,
   };
   await mkdir(new URL(`${week}/`, OUT), { recursive: true });
-  await writeFile(new URL(`${week}/broadcast.json`, OUT), JSON.stringify(broadcast));
+  await writeSplit(broadcast);
   const indexFile = new URL('index.json', OUT);
   const index = existsSync(indexFile) ? JSON.parse(await readFile(indexFile, 'utf8')) : { weeks: [] };
   index.weeks = [...new Set([week, ...index.weeks])].sort().reverse();
