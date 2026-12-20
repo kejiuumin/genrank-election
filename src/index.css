@@ -38,6 +38,21 @@ h1, h2, h3 { line-height: 1.25; margin: 0 0 .4em; letter-spacing: -0.02em; }
 .back { display: inline-block; color: var(--dim); margin: 22px 0 14px; font-size: .95rem; }
 .back:hover { color: var(--text); }
 
+/* 실시간 개표율 · 다음 방송 */
+.live.counting { background: var(--hot); border-color: var(--hot); color: #fff; }
+.live.counting::before, .live.tallying::before { background: #fff; animation: blink 1s infinite; }
+.live.tallying { background: #7a5b00; border-color: var(--gold); }
+@keyframes blink { 50% { opacity: .2; } }
+.livebar { margin-top: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 18px; }
+.livebar.on { border-color: var(--hot); background: linear-gradient(90deg, #3a1610, var(--panel) 60%); }
+.livebar-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.livebar p { margin: 10px 0 0; color: var(--dim); font-size: .92rem; }
+.livebar .pct { color: var(--text); font-size: 1.2rem; }
+.onair { background: var(--hot); color: #fff; font-weight: 900; font-size: .8rem; padding: 2px 8px; border-radius: 4px; animation: blink 1.4s infinite; }
+.next { color: var(--gold); font-weight: 800; font-size: .9rem; }
+.countdown { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 900; font-size: 1.3rem; letter-spacing: .02em; }
+.progress-bar.big { height: 14px; margin-top: 12px; }
+
 /* 홈 */
 .hero { padding: 42px 0 26px; }
 .hero h1 { font-size: clamp(1.7rem, 4.2vw, 2.9rem); font-weight: 900; }

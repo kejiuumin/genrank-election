@@ -8,6 +8,8 @@ import DistrictView from './views/DistrictView';
 import ProvinceView from './views/ProvinceView';
 import LawView from './views/LawView';
 import Ticker from './views/Ticker';
+import LiveBanner from './views/LiveBanner';
+import { phaseOf, useLive } from './live';
 
 function useHash() {
   const [hash, setHash] = useState(location.hash);
@@ -26,6 +28,7 @@ export default function App() {
   const [data, setData] = useState<Broadcast | null>(null);
   const [error, setError] = useState<string | null>(null);
   const route = useHash();
+  const live = useLive();
 
   useEffect(() => {
     loadBroadcast().then(setData, (e: Error) => setError(e.message));
@@ -37,6 +40,7 @@ export default function App() {
   if (error) return <div className="state">개표 자료를 불러오지 못했습니다. {error}</div>;
   if (!data) return <div className="state">개표소 연결 중…</div>;
 
+  const phase = phaseOf(live, data.week);
   let view;
   if (route[0] === 'd') {
     const r = results.find((x) => x.district.slug === route[1]);
@@ -60,11 +64,14 @@ export default function App() {
           </span>
         </a>
         <div className="masthead-meta">
-          <span className="live">개표 완료</span>
+          <span className={`live ${phase.kind}`}>
+            {phase.kind === 'counting' ? `개표 중 ${Math.floor(phase.pct)}%` : phase.kind === 'tallying' ? '집계 중' : '개표 완료'}
+          </span>
           <span>{weekTitle(data.week)}</span>
           <span className="dim">측정 {timeKST(data.run.startedAt)}~{timeKST(data.run.completedAt)} · 질문 {data.run.questions.toLocaleString()}개</span>
         </div>
       </header>
+      {(route[0] === '' || phase.kind !== 'idle') && <LiveBanner phase={phase} />}
       <main>{view}</main>
       <Ticker items={news} />
       <footer className="footer">
