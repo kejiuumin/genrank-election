@@ -8,6 +8,7 @@ import DistrictView from './views/DistrictView';
 import ProvinceView from './views/ProvinceView';
 import LawView from './views/LawView';
 import LocalView from './views/LocalView';
+import ReformView from './views/ReformView';
 import Ticker from './views/Ticker';
 import LiveBanner from './views/LiveBanner';
 import { phaseOf, useLive } from './live';
@@ -53,6 +54,8 @@ export default function App() {
   } else if (route[0] === 'local') {
     const l = data.locals?.find((x) => x.key === route[1]) ?? data.locals?.[0];
     view = l ? <LocalView b={data} local={l} results={results} /> : <NotFound />;
+  } else if (route[0] === 'reform') {
+    view = <ReformView b={data} />;
   } else if (route[0] === 'law') {
     view = <LawView b={data} />;
   } else {

@@ -214,6 +214,40 @@ mark.mx { background: #4c7dff33; }
 .lt-r { font-size: .68rem; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lt-w { font-size: .78rem; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
+/* 선거제도 개혁 */
+.reform-teaser { border-color: var(--hot); background: linear-gradient(90deg, #3a1610, var(--panel2)); }
+.reform-teaser .kicker { color: var(--hot); }
+.finding a { color: var(--gold); font-weight: 700; }
+.reform h1 { font-size: clamp(1.5rem, 3.6vw, 2.4rem); font-weight: 900; }
+.reform h1 span { color: var(--gold); }
+.seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; margin-bottom: 14px; }
+.seg button { background: none; border: 0; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 700; color: var(--dim); }
+.seg button.on { background: var(--panel2); color: var(--text); }
+.rules { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.rule-card { text-align: left; background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 14px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+.rule-card b { font-size: 1.05rem; }
+.rule-card span { color: var(--dim); font-size: .82rem; line-height: 1.45; }
+.rule-card.on { border-color: var(--gold); background: #231d08; }
+.rule-card:hover { border-color: var(--dim); }
+.verdict .big { font-size: 1.4rem; margin: 0 0 16px; }
+.verdict .big b { font-size: 3rem; font-weight: 900; color: var(--hot); font-variant-numeric: tabular-nums; }
+.verdict h3 { font-size: .95rem; color: var(--dim); }
+.power { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.power li { display: grid; grid-template-columns: 9em 1fr; gap: 12px; align-items: center; }
+.pw-name { font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.pw-name i { width: 10px; height: 10px; border-radius: 3px; }
+.pw-bars { display: grid; gap: 3px; }
+.pw-row { display: grid; grid-template-columns: 3.6em 1fr 3em; gap: 8px; align-items: center; font-size: .8rem; }
+.pw-row em { font-style: normal; color: var(--dim); }
+.pw-row .bar { height: 12px; }
+.pw-row b { text-align: right; font-variant-numeric: tabular-nums; }
+.changes { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.changes a { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--panel2); border-radius: 10px; padding: 10px 14px; }
+.changes a:hover { outline: 1px solid var(--gold); }
+.ch-q { color: var(--dim); }
+.ch-w s { color: var(--dim); }
+.ch-w b { color: var(--gold); }
+
 /* 광역 */
 .provinceview h1, .law h1 { font-size: clamp(1.5rem, 3.6vw, 2.3rem); font-weight: 900; }
 .official { list-style: none; padding: 0; display: grid; gap: 8px; margin: 0 0 28px; }
@@ -254,6 +288,8 @@ mark.mx { background: #4c7dff33; }
   .official .bar { display: none; }
   .masthead-meta .dim { display: none; }
   .koreamap { display: flex; flex-direction: column; }
+  .rules { grid-template-columns: 1fr 1fr; }
+  .power li { grid-template-columns: 1fr; gap: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }

@@ -57,6 +57,10 @@ export default function Home({ b, results }: { b: Broadcast; results: Result[] }
       </section>
 
       <section className="panel">
+        <a href="#/reform" className="local-teaser reform-teaser">
+          <span className="kicker">선거제도 개혁 시뮬레이터</span>
+          <b>가중치를 없애고 1 AI 1표로 하면? 투표지는 그대로, 규칙만 바꿔 다시 개표 ›</b>
+        </a>
         {b.locals?.map((l) => (
           <a key={l.key} href={`#/local/${l.key}`} className="local-teaser">
             <span className="kicker">지방선거 동시 개표</span>

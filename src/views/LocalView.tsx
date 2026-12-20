@@ -76,7 +76,7 @@ export default function LocalView({ b, local, results }: { b: Broadcast; local: 
       {soloBy.length > 0 && (
         <p className="finding">
           AI 한 곳이 혼자 정한 {solo.length}곳 중 <b>{modelLabel(soloBy[0].m.id)}</b>가 {soloBy[0].n}곳을 정했습니다. 투표소마다 1위가 다 다르면 의석이 가장 많은 AI의
-          1위가 당선되기 때문입니다.
+          1위가 당선되기 때문입니다. <a href="#/reform">규칙을 바꿔 보기 ›</a>
         </p>
       )}
 
