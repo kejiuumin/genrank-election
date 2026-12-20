@@ -3,7 +3,7 @@ import type { Result } from './election';
 import type { Broadcast } from './types';
 
 export interface Headline {
-  tag: '속보' | '이변' | '싹쓸이' | '초접전' | '광역' | '공지';
+  tag: '속보' | '이변' | '싹쓸이' | '초접전' | '광역' | '공지' | '장기집권';
   text: string;
   href?: string;
 }
@@ -24,6 +24,8 @@ export function headlines(b: Broadcast, results: Result[]): Headline[] {
     if (!r.winner) continue;
     if (r.kind === 'flip' && r.incumbent) {
       out.push({ tag: '이변', text: `${q} ${r.winner.name} 당선, 현역 ${r.incumbent.name} 낙선`, href });
+    } else if (r.streak >= 4) {
+      out.push({ tag: '장기집권', text: `${q} ${r.winner.name}, ${r.streak}주 연속 당선 (${r.streak}선)`, href });
     } else if (r.unanimous) {
       out.push({ tag: '싹쓸이', text: `${q} ${r.winner.name}, 투표소 6곳 1위 독식`, href });
     } else if (r.margin > 0 && r.margin <= 8) {
@@ -37,6 +39,6 @@ export function headlines(b: Broadcast, results: Result[]): Headline[] {
       href: '#/law',
     });
   }
-  const order = { 광역: 0, 이변: 1, 싹쓸이: 2, 초접전: 3, 속보: 4, 공지: 5 };
+  const order = { 광역: 0, 이변: 1, 장기집권: 2, 싹쓸이: 3, 초접전: 4, 속보: 5, 공지: 6 };
   return out.sort((a, b2) => order[a.tag] - order[b2.tag]);
 }

@@ -62,7 +62,7 @@ export default function App() {
   } else if (route[0] === 'law') {
     view = <LawView b={data} />;
   } else {
-    view = <Home b={data} results={national} />;
+    view = <Home b={data} results={national} all={results} />;
   }
 
   return (

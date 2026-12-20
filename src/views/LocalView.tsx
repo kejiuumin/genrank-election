@@ -13,6 +13,9 @@ const AREAS = `
   "광주 전남 경남 울산"
   "제주 전남 경남 부산"`;
 
+/** 휴대폰에서 위→아래로 볼 순서 */
+const ORDER = ['서울', '인천', '경기', '강원', '충남', '세종', '대전', '충북', '경북', '전북', '대구', '광주', '전남', '경남', '울산', '부산', '제주'];
+
 const SHORT: Record<string, string> = {
   서울특별시: '서울', 부산광역시: '부산', 대구광역시: '대구', 인천광역시: '인천', 광주광역시: '광주', 대전광역시: '대전', 울산광역시: '울산',
   세종특별자치시: '세종', 경기도: '경기', 강원특별자치도: '강원', 충청북도: '충북', 충청남도: '충남', 전북특별자치도: '전북', 전라남도: '전남',
@@ -91,7 +94,7 @@ export default function LocalView({ b, local, results }: { b: Broadcast; local: 
       </div>
 
       <div className="koreamap" style={{ gridTemplateAreas: AREAS }}>
-        {[...bySido.entries()].map(([sido, list]) => (
+        {[...bySido.entries()].sort((a, c) => ORDER.indexOf(a[0]) - ORDER.indexOf(c[0])).map(([sido, list]) => (
           <section key={sido} className="sido" style={{ gridArea: sido }}>
             <h3>{sido}</h3>
             <div className="sido-tiles">

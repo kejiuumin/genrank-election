@@ -56,6 +56,23 @@ function weekBallots(history, week) {
   return byModel;
 }
 
+let SEATS = {};
+// 한 주의 AI별 투표지로 이 방송 규칙(가중 승자독식)의 당선자 id
+function winnerOf(ballots) {
+  const score = {};
+  const mentions = {};
+  for (const [model, list] of Object.entries(ballots)) {
+    if (!list.length) continue;
+    for (const c of list) mentions[c.id] = (mentions[c.id] ?? 0) + 1;
+    const top = Math.min(...list.map((c) => c.rank));
+    const firsts = list.filter((c) => c.rank === top);
+    for (const c of firsts) score[c.id] = (score[c.id] ?? 0) + (SEATS[model] ?? 0) / firsts.length;
+  }
+  const ids = Object.keys(mentions);
+  ids.sort((a, b) => (score[b] ?? 0) - (score[a] ?? 0) || mentions[b] - mentions[a] || a.localeCompare(b));
+  return ids[0] ?? null;
+}
+
 async function toDistrict(res, province) {
   const history = await get(`/questions/${res.question.slug}/history`, { weeks: 8 });
   const weeks = [...new Set((history.points ?? []).map((p) => p.week_start))].sort();
@@ -78,6 +95,11 @@ async function toDistrict(res, province) {
       }))
       .sort((a, b) => a.measuredAt.localeCompare(b.measuredAt)),
     previous: prevWeek ? { week: prevWeek, ballots: weekBallots(history, prevWeek) } : null,
+    // 지난 주들의 당선자 (최근 주부터). 연임 계산용
+    past: weeks
+      .filter((w) => w < res.week_start)
+      .reverse()
+      .map((w) => ({ week: w, winner: winnerOf(weekBallots(history, w)) })),
     names,
   };
 }
@@ -87,6 +109,7 @@ async function main() {
   const done = runs.runs.find((r) => r.status === 'completed' && r.scope === 'national');
   const week = done.week_start;
   const [models, methodology] = [await get('/models'), await get('/methodology')];
+  SEATS = Object.fromEntries(models.models.map((m) => [m.model_id, Math.round(m.weight * 100)]));
 
   const provinces = [];
   const weekVersions = {};

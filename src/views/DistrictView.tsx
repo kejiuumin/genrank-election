@@ -126,7 +126,11 @@ export default function DistrictView({ b, result }: { b: Broadcast; result: Resu
               <b>{leader.name}</b>
               {call === 'confirmed' && result.incumbent && (
                 <span>
-                  {result.kind === 'hold' ? '현역 재선 성공' : `현역 ${result.incumbent.name} 꺾고 첫 당선`}
+                  {result.kind === 'hold'
+                    ? result.streak >= 3
+                      ? `${result.streak}주 연속 당선 · ${result.streak}선`
+                      : '현역 재선 성공'
+                    : `현역 ${result.incumbent.name} 꺾고 첫 당선`}
                   {result.unanimous ? ' · 투표소 6곳 싹쓸이' : ''}
                 </span>
               )}
@@ -147,6 +151,23 @@ export default function DistrictView({ b, result }: { b: Broadcast; result: Resu
               </li>
             ))}
           </ol>
+          {done && result.past.length > 0 && (
+            <div className="reign">
+              <h3>역대 당선자 (이 방송 규칙)</h3>
+              <ol>
+                <li className="now">
+                  <span>{d.week.slice(5).replace('-', '/')}</span>
+                  <b>{result.winner?.name ?? '무효'}</b>
+                </li>
+                {result.past.map((p) => (
+                  <li key={p.week} className={p.winner === result.winner?.id ? 'same' : ''}>
+                    <span>{p.week.slice(5).replace('-', '/')}</span>
+                    <b>{p.name}</b>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
           <p className="rule">
             개표 규칙(이 방송 기준): 투표소는 자기 답의 1위에게 의석을 모두 줍니다. 공동 1위면 나눠 줍니다. 의석이 같으면 언급한 투표소가 많은 후보가 앞섭니다.
           </p>

@@ -62,6 +62,10 @@ export interface Result {
   incumbent: Standing | null;
   unanimous: boolean;
   kind: 'hold' | 'flip' | 'new';
+  /** 연속 당선 주 수 (이번 주 포함). 측정 방식 큰 번호가 같은 주까지만 센다 */
+  streak: number;
+  /** 비교 가능한 지난 주 당선자들, 최근 주부터 */
+  past: { week: string; winner: string | null; name: string }[];
 }
 
 export function resultOf(d: District, models: Model[], weekVersions: Record<string, string> = {}): Result {
@@ -83,7 +87,12 @@ export function resultOf(d: District, models: Model[], weekVersions: Record<stri
   const firsts = d.stations.filter((s) => s.status === 'ok' && s.ballot.length).map((s) => firstPlace(s.ballot).join('|'));
   const unanimous = firsts.length > 1 && firsts.every((f) => f === firsts[0]) && !firsts[0].includes('|');
   const kind = !incumbent ? 'new' : incumbent.id === winner?.id ? 'hold' : 'flip';
-  return { district: d, standings, winner, margin, incumbent, unanimous, kind };
+  const past = (d.past ?? [])
+    .filter((p) => major(weekVersions[p.week] ?? d.methodologyVersion) === major(d.methodologyVersion))
+    .map((p) => ({ ...p, name: p.winner ? (d.names[p.winner] ?? p.winner) : '무효' }));
+  let streak = winner ? 1 : 0;
+  if (winner) for (const p of past) if (p.winner === winner.id) streak++; else break;
+  return { district: d, standings, winner, margin, incumbent, unanimous, kind, streak, past };
 }
 
 /** 당선자를 1위로 뽑은 투표소들. 2곳 이상이면 합의 당선, 1곳이면 그 AI가 혼자 정한 셈 */

@@ -273,6 +273,29 @@ mark.mx { background: #4c7dff33; }
 .domains b { color: var(--dim); font-weight: 600; }
 .rule a { color: var(--gold); }
 
+/* 역대 당선자 */
+.reign { margin-top: 16px; }
+.reign h3 { font-size: .85rem; color: var(--dim); margin: 0 0 6px; }
+.reign ol { list-style: none; padding: 0; margin: 0; display: flex; gap: 6px; overflow-x: auto; }
+.reign li { flex: 0 0 auto; background: var(--panel2); border-radius: 8px; padding: 6px 10px; display: flex; flex-direction: column; min-width: 84px; max-width: 140px; }
+.reign li span { font-size: .72rem; color: var(--dim); }
+.reign li b { font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reign li.now { background: var(--hot); }
+.reign li.now span { color: #fff; }
+.reign li.same { outline: 1px solid var(--hot); }
+.tick.tag-장기집권 em { color: #8fb0ff; }
+
+/* 검색 */
+.search { position: relative; margin-top: 22px; max-width: 640px; }
+.search input { width: 100%; font: inherit; font-size: 1.05rem; color: var(--text); background: var(--panel); border: 2px solid var(--line); border-radius: 12px; padding: 12px 16px; outline: none; }
+.search input:focus { border-color: var(--gold); }
+.search-hits { position: absolute; left: 0; right: 0; top: calc(100% + 6px); list-style: none; margin: 0; padding: 6px; background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; z-index: 15; box-shadow: 0 12px 40px #0008; }
+.search-hits a { display: flex; justify-content: space-between; gap: 10px; padding: 9px 10px; border-radius: 8px; }
+.search-hits a:hover { background: var(--panel); }
+.search-hits span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-hits b { color: var(--gold); flex-shrink: 0; font-size: .9rem; }
+.search-hits .none { padding: 10px; }
+
 /* 광역 */
 .provinceview h1, .law h1 { font-size: clamp(1.5rem, 3.6vw, 2.3rem); font-weight: 900; }
 .official { list-style: none; padding: 0; display: grid; gap: 8px; margin: 0 0 28px; }
@@ -304,7 +327,10 @@ mark.mx { background: #4c7dff33; }
   .scoreboard { grid-template-columns: repeat(2, 1fr); }
   .close-grid { grid-template-columns: 1fr; }
   .count-grid { grid-template-columns: 1fr; }
-  .bars li { grid-template-columns: minmax(70px, 7em) 1fr 3.6em; }
+  .bars li { grid-template-columns: 1fr auto; grid-template-areas: 'cand seats' 'bar bar'; gap: 2px 8px; }
+  .bars .cand { grid-area: cand; }
+  .bars .seats { grid-area: seats; }
+  .bars .bar { grid-area: bar; height: 16px; }
   .mentions { display: none; }
   .progress { margin-left: 0; width: 100%; }
   .seatbar { height: auto; flex-wrap: wrap; }

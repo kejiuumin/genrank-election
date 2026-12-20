@@ -52,9 +52,10 @@ export async function writeSplit(broadcast) {
       week: d.previous.week,
       ballots: Object.fromEntries(Object.entries(d.previous.ballots).map(([m, list]) => [m, list.map((c) => ({ id: sid(c.id), rank: c.rank }))])),
     };
+    const past = (d.past ?? []).map((p) => ({ week: p.week, winner: p.winner ? sid(p.winner) : null }));
     const names = Object.fromEntries([...short].map(([id, s]) => [s, d.names[id] ?? ballotName(d, id) ?? id]));
     await writeFile(new URL(`${encodeURIComponent(d.slug)}.json`, dir), JSON.stringify(detail));
-    districts.push({ ...d, stations, previous, names });
+    districts.push({ ...d, stations, previous, past, names });
   }
   const light = { ...broadcast, districts, profiles: profilesOf(broadcast), split: true };
   await writeFile(new URL(`${broadcast.week}/broadcast.json`, OUT), JSON.stringify(light));

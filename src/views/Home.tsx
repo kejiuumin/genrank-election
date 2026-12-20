@@ -3,8 +3,9 @@ import type { Result } from '../election';
 import { seatsOf } from '../election';
 import type { Broadcast } from '../types';
 import { STATION_COLORS } from '../colors';
+import Search from './Search';
 
-export default function Home({ b, results }: { b: Broadcast; results: Result[] }) {
+export default function Home({ b, results, all }: { b: Broadcast; results: Result[]; all: Result[] }) {
   const seats = seatsOf(b.models);
   const flips = results.filter((r) => r.kind === 'flip').length;
   const holds = results.filter((r) => r.kind === 'hold').length;
@@ -20,6 +21,7 @@ export default function Home({ b, results }: { b: Broadcast; results: Result[] }
           <br />
           <span>투표소마다 당선자가 달랐다</span>
         </h1>
+        <Search results={all} />
         <div className="scoreboard">
           <Stat n={results.length} label="선거구" />
           <Stat n={holds} label="현역 재선" />
@@ -94,6 +96,7 @@ export default function Home({ b, results }: { b: Broadcast; results: Result[] }
                     <span className="tile-q">{r.district.text}</span>
                     <b className="tile-w">{r.winner?.name ?? '무효'}</b>
                     {r.kind === 'flip' && r.incumbent && <span className="tile-x">현역 {r.incumbent.name} 낙선</span>}
+                    {r.streak >= 3 && <span className="tile-x">{r.streak}선 연임</span>}
                   </a>
                 );
               })}
