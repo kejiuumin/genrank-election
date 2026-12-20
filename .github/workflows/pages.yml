@@ -28,6 +28,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      snapshot_failed: ${{ steps.snap.outcome == 'failure' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,6 +37,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: 품질 검사 (타입 · 린트 · 테스트)
+        run: npx tsc -b && npx oxlint && npx vitest run
       - name: 전국 개표율 확인
         id: live
         if: github.event_name != 'push'
@@ -42,10 +46,22 @@ jobs:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
         run: node scripts/live.mjs
       - name: 새 주 개표 자료 받기
+        id: snap
         if: github.event_name != 'push' && (steps.live.outputs.needs_snapshot == 'true' || inputs.force)
+        continue-on-error: true
         env:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
         run: npm run snapshot
+      - name: 받다가 실패하면 지난 자료로 되돌리기 (개표율은 유지)
+        if: steps.snap.outcome == 'failure'
+        run: |
+          cp public/data/live.json "$RUNNER_TEMP/live.json"
+          git checkout -- public/data
+          git clean -fdq public/data
+          cp "$RUNNER_TEMP/live.json" public/data/live.json
+          echo "::warning::새 주 개표 자료를 받지 못해 지난 자료를 유지합니다"
+      - name: 개표 자료 검사
+        run: node scripts/validate.mjs
       - name: 자료 커밋
         if: github.event_name != 'push'
         run: |
@@ -67,3 +83,13 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # 자료 받기에 실패했으면 사이트는 지난 자료로 배포하고, 실행은 실패로 표시해 메일 알림이 가게 한다
+  alert:
+    needs: [build, deploy]
+    if: needs.build.outputs.snapshot_failed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::GenRank.com 새 주 개표 자료를 받지 못했습니다. 한도·키·API 상태를 확인하세요."
+          exit 1

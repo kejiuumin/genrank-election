@@ -22,6 +22,9 @@ async function apiKey() {
 const KEY = await apiKey();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let calls = 0;
+let quotaLeft = Infinity;
+// 한 번 받는 데 드는 한도: 호출 약 190 + 묶음 조회의 질문 수(약 150). 넉넉히 잡는다
+const NEEDED = 420;
 
 // 분당 한도(30)를 넘지 않게 2.1초 간격. 429면 Retry-After만큼 기다렸다 다시.
 async function get(path, query = {}) {
@@ -31,6 +34,8 @@ async function get(path, query = {}) {
     await sleep(2100);
     const res = await fetch(url, { headers: { Authorization: `Bearer ${KEY}` } });
     calls++;
+    const left = res.headers.get('x-quota-remaining');
+    if (left !== null) quotaLeft = Number(left);
     if (res.status === 429) {
       const wait = Number(res.headers.get('Retry-After') ?? 60);
       if (wait > 300) throw new Error(`한도 소진: ${path} (Retry-After ${wait}s)`);
@@ -106,6 +111,10 @@ async function toDistrict(res, province) {
 
 async function main() {
   const runs = await get('/runs');
+  if (quotaLeft < NEEDED) {
+    // 중간에 끊겨 반쪽 자료가 되지 않게 처음부터 멈춘다. 지난 자료는 그대로 남는다
+    throw new Error(`오늘 남은 API 한도 ${quotaLeft}건 < 필요 ${NEEDED}건. 한도가 풀린 뒤 다시 실행하세요`);
+  }
   const done = runs.runs.find((r) => r.status === 'completed' && r.scope === 'national');
   const week = done.week_start;
   const [models, methodology] = [await get('/models'), await get('/methodology')];

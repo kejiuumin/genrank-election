@@ -93,6 +93,7 @@ export default function Home({ b, results, all }: { b: Broadcast; results: Resul
                 if (!r) return null;
                 return (
                   <a key={slug} href={`#/d/${slug}`} className={`tile ${r.kind} ${r.unanimous ? 'sweep' : ''}`}>
+                    <span className="sr-only">{r.kind === 'flip' ? '당선자 교체. ' : r.kind === 'hold' ? '현역 재선. ' : '첫 개표. '}{r.unanimous ? '6곳 싹쓸이. ' : ''}</span>
                     <span className="tile-q">{r.district.text}</span>
                     <b className="tile-w">{r.winner?.name ?? '무효'}</b>
                     {r.kind === 'flip' && r.incumbent && <span className="tile-x">현역 {r.incumbent.name} 낙선</span>}

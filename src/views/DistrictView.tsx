@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { useDialog } from '../useDialog';
 import { loadDetail, modelLabel, placeOf, stationLabel, timeKST } from '../data';
 import { callRace, firstPlace, seatsOf, tally, type Result } from '../election';
 import type { Broadcast, Citation, Station } from '../types';
 import { STATION_COLORS } from '../colors';
-import { Answer } from './Answer';
+const Answer = lazy(() => import('./Answer').then((m) => ({ default: m.Answer })));
 import { drawCard, shareCard } from '../card';
 
 const STEP_MS = 1900;
@@ -23,6 +24,8 @@ export default function DistrictView({ b, result }: { b: Broadcast; result: Resu
     setToast(m);
     setTimeout(() => setToast(''), 2200);
   };
+  const closePreview = useCallback(() => setPreview(null), []);
+  const closeDrawer = useCallback(() => setOpen(null), []);
   const makeCard = async () => {
     const cv = await drawCard(b, result, seats);
     setPreview({ url: cv.toDataURL('image/png'), cv });
@@ -47,6 +50,13 @@ export default function DistrictView({ b, result }: { b: Broadcast; result: Resu
   const leader = standings[0];
   const exitPoll = result.incumbent;
   const top = standings.slice(0, 6);
+  // 화면 낭독기용 개표 중계
+  const lastSt = counted > 0 ? d.stations[counted - 1] : null;
+  const announce = !lastSt
+    ? ''
+    : done && leader
+      ? `개표 완료. ${leader.name} 당선 확정, ${leader.seats}석.`
+      : `${stationLabel(lastSt.model)} 개표. ${lastSt.status === 'ok' && lastSt.ballot.length ? `1위 ${firstPlace(lastSt.ballot).map((id) => d.names[id] ?? id).join(', ')}` : '무효'}. 선두 ${leader?.name ?? ''} ${leader?.seats ?? 0}석.`;
   const maxSeats = Math.max(50, ...top.map((s) => s.seats));
 
   return (
@@ -74,6 +84,9 @@ export default function DistrictView({ b, result }: { b: Broadcast; result: Resu
         </div>
       )}
 
+      <p className="sr-only" aria-live="polite">
+        {announce}
+      </p>
       <div className="controls">
         {counted === 0 && !playing ? (
           <button className="btn primary" onClick={() => setPlaying(true)}>
@@ -198,29 +211,12 @@ export default function DistrictView({ b, result }: { b: Broadcast; result: Resu
         </section>
       </div>
 
-      {preview && (
-        <div className="drawer-bg card-bg" onClick={() => setPreview(null)}>
-          <div className="card-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="결과 카드">
-            <img src={preview.url} alt={`「${d.text}」 개표 결과 카드`} />
-            <div className="controls">
-              <button
-                className="btn primary"
-                onClick={async () => {
-                  const r = await shareCard(preview.cv, d.text, location.href);
-                  if (r === 'saved') flash('이미지를 저장했어요');
-                }}
-              >
-                공유 · 저장
-              </button>
-              <button className="btn ghost" onClick={() => setPreview(null)}>
-                닫기
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {preview && <CardModal url={preview.url} alt={`「${d.text}」 개표 결과 카드`} onShare={async () => {
+        const r = await shareCard(preview.cv, d.text, location.href);
+        if (r === 'saved') flash('이미지를 저장했어요');
+      }} onClose={closePreview} />}
       {toast && <div className="toast">{toast}</div>}
-      {open && <StationDrawer st={open} week={d.week} slug={d.slug} names={d.names} onClose={() => setOpen(null)} />}
+      {open && <StationDrawer st={open} week={d.week} slug={d.slug} names={d.names} onClose={closeDrawer} />}
     </div>
   );
 }
@@ -238,14 +234,10 @@ function StationDrawer({ st, week, slug, names, onClose }: { st: Station; week: 
       alive = false;
     };
   }, [week, slug, st.model]);
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    addEventListener('keydown', k);
-    return () => removeEventListener('keydown', k);
-  }, [onClose]);
+  const ref = useDialog<HTMLElement>(onClose);
   return (
     <div className="drawer-bg" onClick={onClose}>
-      <aside className="drawer" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={`${modelLabel(st.model)} 답변`}>
+      <aside ref={ref} className="drawer" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={`${modelLabel(st.model)} 답변`}>
         <button className="drawer-x" onClick={onClose} aria-label="닫기">
           ×
         </button>
@@ -278,11 +270,32 @@ function StationDrawer({ st, week, slug, names, onClose }: { st: Station; week: 
         <p className="legend-inline">
           <mark className="m1">1위로 뽑은 후보</mark> <mark className="mx">투표지에 오른 후보</mark>
         </p>
-        <Answer text={detail.text} ballot={st.ballot} names={names} />
+        <Suspense fallback={<p className="dim">답변 정리 중…</p>}>
+          <Answer text={detail.text} ballot={st.ballot} names={names} />
+        </Suspense>
         </>
         )}
         <p className="dim">출처: GenRank.com</p>
       </aside>
+    </div>
+  );
+}
+
+function CardModal({ url, alt, onShare, onClose }: { url: string; alt: string; onShare: () => void; onClose: () => void }) {
+  const ref = useDialog<HTMLDivElement>(onClose);
+  return (
+    <div className="drawer-bg card-bg" onClick={onClose}>
+      <div ref={ref} className="card-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="결과 카드">
+        <img src={url} alt={alt} />
+        <div className="controls">
+          <button className="btn primary" onClick={onShare}>
+            공유 · 저장
+          </button>
+          <button className="btn ghost" onClick={onClose}>
+            닫기
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

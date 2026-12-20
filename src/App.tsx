@@ -1,15 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { loadBroadcast, timeKST, weekTitle } from './data';
 import { resultOf } from './election';
 import { headlines } from './news';
 import type { Broadcast } from './types';
 import Home from './views/Home';
-import DistrictView from './views/DistrictView';
-import ProvinceView from './views/ProvinceView';
-import LawView from './views/LawView';
-import LocalView from './views/LocalView';
-import ReformView from './views/ReformView';
-import AiView from './views/AiView';
+import ErrorBoundary from './views/ErrorBoundary';
+
+// 첫 화면 말고는 들어갈 때 받는다
+const DistrictView = lazy(() => import('./views/DistrictView'));
+const ProvinceView = lazy(() => import('./views/ProvinceView'));
+const LawView = lazy(() => import('./views/LawView'));
+const LocalView = lazy(() => import('./views/LocalView'));
+const ReformView = lazy(() => import('./views/ReformView'));
+const AiView = lazy(() => import('./views/AiView'));
 import Ticker from './views/Ticker';
 import LiveBanner from './views/LiveBanner';
 import { phaseOf, useLive } from './live';
@@ -33,16 +36,37 @@ export default function App() {
   const route = useHash();
   const live = useLive();
 
+  const fetchData = useCallback(() => loadBroadcast().then(setData, (e: Error) => setError(e.message)), []);
   useEffect(() => {
-    loadBroadcast().then(setData, (e: Error) => setError(e.message));
-  }, []);
+    fetchData();
+  }, [fetchData]);
+  const load = () => {
+    setError(null);
+    fetchData();
+  };
 
   const results = useMemo(() => (data ? data.districts.map((d) => resultOf(d, data.models, data.weekVersions)) : []), [data]);
   const national = useMemo(() => results.filter((r) => !r.district.region), [results]);
   const news = useMemo(() => (data ? headlines(data, national) : []), [data, national]);
 
-  if (error) return <div className="state">개표 자료를 불러오지 못했습니다. {error}</div>;
-  if (!data) return <div className="state">개표소 연결 중…</div>;
+  if (error)
+    return (
+      <div className="state" role="alert">
+        <div>
+          <p>개표 자료를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.</p>
+          <p className="dim">{error}</p>
+          <button className="btn primary" onClick={load}>
+            다시 연결
+          </button>
+        </div>
+      </div>
+    );
+  if (!data)
+    return (
+      <div className="state" role="status" aria-live="polite">
+        개표소 연결 중…
+      </div>
+    );
 
   const phase = phaseOf(live, data.week);
   let view;
@@ -67,6 +91,9 @@ export default function App() {
 
   return (
     <div className="shell">
+      <a href="#main" className="skip" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>
+        본문으로 건너뛰기
+      </a>
       <header className="masthead">
         <a href="#/" className="logo">
           <span className="logo-box">AI</span>
@@ -83,7 +110,11 @@ export default function App() {
         </div>
       </header>
       {(route[0] === '' || phase.kind !== 'idle') && <LiveBanner phase={phase} />}
-      <main>{view}</main>
+      <main id="main" tabIndex={-1}>
+        <ErrorBoundary key={route.join('/')}>
+          <Suspense fallback={<div className="state">화면 준비 중…</div>}>{view}</Suspense>
+        </ErrorBoundary>
+      </main>
       <Ticker items={news} />
       <footer className="footer">
         <p>

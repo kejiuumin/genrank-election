@@ -111,6 +111,10 @@ export default function LocalView({ b, local, results }: { b: Broadcast; local: 
                   >
                     <span className="lt-r">{reg.level === 'sido' ? `${sido} 전체` : reg.name}</span>
                     <b className="lt-w">{r.winner?.name ?? '무효'}</b>
+                    <span className="sr-only">
+                      {agree ? `AI ${backers.length}곳 합의 당선` : backers[0] ? `${modelLabel(backers[0])} 단독 결정` : ''}
+                      {r.kind === 'flip' ? ', 지난주와 바뀜' : ''}
+                    </span>
                   </a>
                 );
               })}

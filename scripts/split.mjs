@@ -32,9 +32,9 @@ function profilesOf(broadcast) {
   return out;
 }
 
-export async function writeSplit(broadcast) {
-  const dir = new URL(`${broadcast.week}/d/`, OUT);
-  await mkdir(dir, { recursive: true });
+/** 순수 함수: 가벼운 broadcast 와 선거구별 상세를 만든다 (파일은 쓰지 않음) */
+export function lighten(broadcast) {
+  const details = [];
   const districts = [];
   for (const d of broadcast.districts) {
     const detail = { slug: d.slug, week: d.week, stations: {} };
@@ -54,10 +54,17 @@ export async function writeSplit(broadcast) {
     };
     const past = (d.past ?? []).map((p) => ({ week: p.week, winner: p.winner ? sid(p.winner) : null }));
     const names = Object.fromEntries([...short].map(([id, s]) => [s, d.names[id] ?? ballotName(d, id) ?? id]));
-    await writeFile(new URL(`${encodeURIComponent(d.slug)}.json`, dir), JSON.stringify(detail));
+    details.push(detail);
     districts.push({ ...d, stations, previous, past, names });
   }
-  const light = { ...broadcast, districts, profiles: profilesOf(broadcast), split: true };
+  return { light: { ...broadcast, districts, profiles: profilesOf(broadcast), split: true }, details };
+}
+
+export async function writeSplit(broadcast) {
+  const { light, details } = lighten(broadcast);
+  const dir = new URL(`${broadcast.week}/d/`, OUT);
+  await mkdir(dir, { recursive: true });
+  for (const detail of details) await writeFile(new URL(`${encodeURIComponent(detail.slug)}.json`, dir), JSON.stringify(detail));
   await writeFile(new URL(`${broadcast.week}/broadcast.json`, OUT), JSON.stringify(light));
   return light;
 }

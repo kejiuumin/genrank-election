@@ -39,6 +39,13 @@ function round(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h
 
 const num = (n: number) => (n % 1 ? n.toFixed(1) : String(n));
 
+/** 카드 한 줄 요약. 공동 1위도 후보 하나하나로 센다 */
+export function cardSummary(answered: number, firstCandidates: number, unanimous: boolean) {
+  if (unanimous) return `AI ${answered}곳이 모두 같은 후보를 1위로 골랐다`;
+  if (firstCandidates <= 1) return `답한 AI ${answered}곳의 1위는 한 후보뿐이었다`;
+  return `같은 질문, AI ${answered}곳이 1위로 꼽은 후보만 ${firstCandidates}명`;
+}
+
 /** 선거구 결과를 인스타 세로 비율(4:5) 카드 한 장으로 그린다 */
 export async function drawCard(b: Broadcast, r: Result, seats: Record<string, number>): Promise<HTMLCanvasElement> {
   await document.fonts.ready;
@@ -149,13 +156,8 @@ export async function drawCard(b: Broadcast, r: Result, seats: Record<string, nu
 
   // 한 줄 요약
   const valid = d.stations.filter((s) => s.status === 'ok' && s.ballot.length);
-  const split = new Set(valid.map((s) => firstPlace(s.ballot).join('|'))).size;
-  const line =
-    split <= 1 && valid.length > 1
-      ? `AI ${valid.length}곳이 모두 같은 1위를 골랐다`
-      : split === valid.length
-        ? `같은 질문, 답한 AI ${valid.length}곳의 1위가 모두 달랐다`
-        : `같은 질문, 답한 AI ${valid.length}곳의 1위가 ${split}개로 갈렸다`;
+  const firstIds = new Set(valid.flatMap((s) => firstPlace(s.ballot)));
+  const line = cardSummary(valid.length, firstIds.size, r.unanimous);
   f(900, 40);
   ctx.fillStyle = C.gold;
   ctx.textAlign = 'center';

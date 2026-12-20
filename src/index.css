@@ -21,7 +21,12 @@ a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; }
 h1, h2, h3 { line-height: 1.25; margin: 0 0 .4em; letter-spacing: -0.02em; }
 .dim { color: var(--dim); }
-.state { min-height: 60vh; display: grid; place-items: center; color: var(--dim); font-size: 1.1rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
+main:focus { outline: none; }
+.skip { position: absolute; left: 12px; top: -60px; background: var(--gold); color: #222; font-weight: 800; padding: 8px 14px; border-radius: 8px; z-index: 50; }
+.skip:focus { top: 12px; }
+.state { min-height: 60vh; display: grid; place-items: center; color: var(--dim); font-size: 1.1rem; text-align: center; padding: 20px; }
 
 .shell { max-width: 1180px; margin: 0 auto; padding: 0 20px 90px; }
 
@@ -313,7 +318,7 @@ mark.mx { background: #4c7dff33; }
 .ticker { position: fixed; left: 0; right: 0; bottom: 0; height: 44px; display: flex; align-items: center; background: #050b1d; border-top: 2px solid var(--hot); overflow: hidden; z-index: 10; }
 .ticker-label { background: var(--hot); color: #fff; font-weight: 900; height: 100%; display: flex; align-items: center; padding: 0 16px; flex-shrink: 0; z-index: 1; }
 .ticker-track { display: flex; white-space: nowrap; animation: ticker linear infinite; }
-.ticker-track:hover { animation-play-state: paused; }
+.ticker-track:hover, .ticker:focus-within .ticker-track { animation-play-state: paused; }
 .ticker-track > span { display: flex; }
 .tick { padding: 0 28px; font-size: .95rem; }
 .tick em { font-style: normal; font-weight: 900; margin-right: 8px; color: var(--gold); }

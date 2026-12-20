@@ -2,11 +2,39 @@ import type { Broadcast, District, DistrictDetail } from './types';
 
 const BASE = import.meta.env.BASE_URL + 'data/';
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** 네트워크가 잠깐 끊겨도 두 번 더 시도 */
+async function getJSON<T>(url: string, tries = 3): Promise<T> {
+  let last: unknown;
+  for (let i = 0; i < tries; i++) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) return (await res.json()) as T;
+      last = new Error(`${res.status}`);
+      if (res.status === 404) break;
+    } catch (e) {
+      last = e;
+    }
+    await sleep(600 * (i + 1));
+  }
+  throw last instanceof Error ? last : new Error(String(last));
+}
+
+/** 최신 주 자료가 깨졌거나 없으면 그 전 주 자료로 방송한다 */
 export async function loadBroadcast(week?: string): Promise<Broadcast> {
-  const w = week ?? (await fetch(BASE + 'index.json').then((r) => r.json())).latest;
-  const res = await fetch(`${BASE}${w}/broadcast.json`);
-  if (!res.ok) throw new Error(`${w} 주 개표 자료를 찾지 못했습니다`);
-  const b: Broadcast = await res.json();
+  const index = await getJSON<{ latest: string; weeks: string[] }>(BASE + 'index.json');
+  const candidates = week ? [week] : [index.latest, ...index.weeks.filter((w) => w !== index.latest)].slice(0, 3);
+  let b: Broadcast | null = null;
+  for (const w of candidates) {
+    try {
+      b = await getJSON<Broadcast>(`${BASE}${w}/broadcast.json`);
+      break;
+    } catch {
+      /* 다음 주 자료로 */
+    }
+  }
+  if (!b) throw new Error('개표 자료 파일을 받지 못했습니다');
   // 투표지에는 짧은 번호만 있으니 이름을 채워 둔다
   for (const d of b.districts) for (const s of d.stations) for (const c of s.ballot) c.name = d.names[c.id] ?? c.id;
   return b;
@@ -17,10 +45,7 @@ const details = new Map<string, Promise<DistrictDetail>>();
 export function loadDetail(week: string, slug: string) {
   const key = `${week}/${slug}`;
   if (!details.has(key)) {
-    const p = fetch(`${BASE}${week}/d/${encodeURIComponent(encodeURIComponent(slug))}.json`).then((r) => {
-      if (!r.ok) throw new Error('답변 원문을 불러오지 못했습니다');
-      return r.json();
-    });
+    const p = getJSON<DistrictDetail>(`${BASE}${week}/d/${encodeURIComponent(encodeURIComponent(slug))}.json`);
     p.catch(() => details.delete(key));
     details.set(key, p);
   }
