@@ -2,7 +2,7 @@ import { modelLabel, weekTitle } from '../data';
 import type { Result } from '../election';
 import { seatsOf } from '../election';
 import type { Broadcast } from '../types';
-import { STATION_COLORS } from '../colors';
+import { STATION_COLORS, inkOn } from '../colors';
 import Search from './Search';
 
 export default function Home({ b, results, all }: { b: Broadcast; results: Result[]; all: Result[] }) {
@@ -34,12 +34,15 @@ export default function Home({ b, results, all }: { b: Broadcast; results: Resul
         <h2>선거인단 100석</h2>
         <p className="sub">투표소(AI)마다 GenRank.com이 매긴 가중치만큼 의석이 있습니다. 투표소는 자기 답의 1위에게 의석을 몰아줍니다.</p>
         <div className="seatbar">
-          {b.models.map((m, i) => (
-            <div key={m.id} style={{ flex: seats[m.id], background: STATION_COLORS[i % STATION_COLORS.length] }}>
+          {b.models.map((m, i) => {
+            const bg = STATION_COLORS[i % STATION_COLORS.length];
+            return (
+            <div key={m.id} style={{ flex: seats[m.id], background: bg, color: inkOn(bg) }}>
               <b>{seats[m.id]}</b>
               <span>{modelLabel(m.id, m.name)}</span>
             </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 

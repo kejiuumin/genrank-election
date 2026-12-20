@@ -30,3 +30,7 @@ dist-ssr
 *.pem
 *.key
 data-cache/
+
+# 테스트 결과물
+test-report/
+test-results/

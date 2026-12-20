@@ -12,6 +12,12 @@ export interface Standing {
   mentions: number;
 }
 
+/**
+ * 의석·언급까지 같으면 이름순. 보는 사람 브라우저의 언어 설정에 따라 순서가 달라지지 않게
+ * 한국어 정렬 규칙을 못 박는다 (설정에 맡기면 같은 자료로 당선자가 달라질 수 있음)
+ */
+export const byName = (a: string, b: string) => a.localeCompare(b, 'ko');
+
 export const seatsOf = (models: Model[]) =>
   Object.fromEntries(models.map((m) => [m.id, Math.round(m.weight * 100)])) as Record<string, number>;
 
@@ -40,7 +46,7 @@ export function tally(
     const winners = firstPlace(st.ballot);
     for (const id of winners) at(id).seats += (seats[st.model] ?? 0) / winners.length;
   }
-  return [...map.values()].sort((a, b) => b.seats - a.seats || b.mentions - a.mentions || a.name.localeCompare(b.name));
+  return [...map.values()].sort((a, b) => b.seats - a.seats || b.mentions - a.mentions || byName(a.name, b.name));
 }
 
 export type Call = 'counting' | 'likely' | 'confirmed';

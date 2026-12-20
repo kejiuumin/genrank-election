@@ -86,18 +86,24 @@ export default function AiView({ b, results }: { b: Broadcast; results: Result[]
             <dl>
               <div>
                 <dt>민심 적중률</dt>
-                <dd>{c.hitPct.toFixed(0)}%</dd>
-                <small>이 AI의 1위가 당선된 비율</small>
+                <dd>
+                  {c.hitPct.toFixed(0)}%
+                  <small>이 AI의 1위가 당선된 비율</small>
+                </dd>
               </div>
               <div>
                 <dt>나 홀로 1위</dt>
-                <dd>{c.alonePct.toFixed(0)}%</dd>
-                <small>다른 AI는 아무도 1위로 안 꼽은 후보</small>
+                <dd>
+                  {c.alonePct.toFixed(0)}%
+                  <small>다른 AI는 아무도 1위로 안 꼽은 후보</small>
+                </dd>
               </div>
               <div>
                 <dt>답 한 번에 출처</dt>
-                <dd>{c.avgCites.toFixed(1)}개</dd>
-                <small>무효(답 없음) {c.invalid}곳 / {c.answers}곳</small>
+                <dd>
+                  {c.avgCites.toFixed(1)}개
+                  <small>무효(답 없음) {c.invalid}곳 / {c.answers}곳</small>
+                </dd>
               </div>
             </dl>
             <div className="stack" role="img" aria-label={c.groups.map((g) => `${g.label} ${g.n}`).join(', ')}>

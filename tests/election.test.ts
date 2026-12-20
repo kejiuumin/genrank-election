@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { backersOf, callRace, firstPlace, resultOf, seatsOf, tally } from '../src/election';
+import { STATION_COLORS, contrast, inkOn } from '../src/colors';
+import { backersOf, byName, callRace, firstPlace, resultOf, seatsOf, tally } from '../src/election';
 import { district, MODELS, st } from './fixtures';
 
 const seats = seatsOf(MODELS);
@@ -90,5 +91,23 @@ describe('resultOf', () => {
   });
   it('backersOf: 당선자를 1위로 뽑은 투표소', () => {
     expect(backersOf(resultOf(district(now), MODELS))).toEqual(['gpt', 'nb']);
+  });
+});
+
+describe('완전 동률', () => {
+  it('브라우저 언어 설정과 상관없이 한국어 정렬로 정한다', () => {
+    const d = district([st('go', 'z'), st('na', 'y')], {});
+    d.names = { z: '교촌치킨', y: 'BBQ' };
+    const s = tally(d.stations, { go: 8, na: 8 }, d.names);
+    const expected = ['교촌치킨', 'BBQ'].sort((a, b) => a.localeCompare(b, 'ko'));
+    expect(s.map((x) => x.name)).toEqual(expected);
+    // 기본 정렬(언어 설정 의존)과 다를 수 있다는 점이 버그의 원인이었다
+    expect(byName('교촌치킨', 'BBQ')).toBe('교촌치킨'.localeCompare('BBQ', 'ko'));
+  });
+});
+
+describe('색 대비 (WCAG AA)', () => {
+  it('AI 색 위의 글자는 모두 4.5:1 이상', () => {
+    for (const c of STATION_COLORS) expect(contrast(c, inkOn(c))).toBeGreaterThanOrEqual(4.5);
   });
 });

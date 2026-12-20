@@ -1,6 +1,6 @@
 import { modelLabel } from '../data';
 import { backersOf, type Result } from '../election';
-import { STATION_COLORS } from '../colors';
+import { STATION_COLORS, inkOn } from '../colors';
 import type { Broadcast, Local } from '../types';
 
 /** 시도 블록의 대략적인 자리 (지도 모양 카토그램, 실제 경계가 아님) */
@@ -106,7 +106,7 @@ export default function LocalView({ b, local, results }: { b: Broadcast; local: 
                     key={r.district.slug}
                     href={`#/d/${r.district.slug}`}
                     className={`ltile ${agree ? 'agree' : ''} ${r.kind === 'flip' ? 'flip' : ''}`}
-                    style={agree || !backers[0] ? undefined : { background: colorOf(backers[0]) }}
+                    style={agree || !backers[0] ? undefined : { background: colorOf(backers[0]), color: inkOn(colorOf(backers[0])) }}
                     title={`「${r.district.text}」 ${r.winner?.name ?? '무효'} · ${agree ? `AI ${backers.length}곳 합의` : backers[0] ? `${modelLabel(backers[0])} 단독` : ''}`}
                   >
                     <span className="lt-r">{reg.level === 'sido' ? `${sido} 전체` : reg.name}</span>

@@ -181,23 +181,37 @@ export async function drawCard(b: Broadcast, r: Result, seats: Record<string, nu
   return cv;
 }
 
-/** 휴대폰이면 공유 시트, 아니면 PNG 저장 */
-export async function shareCard(cv: HTMLCanvasElement, title: string, url: string) {
+const fileOf = async (cv: HTMLCanvasElement, title: string) => {
   const blob = await new Promise<Blob>((ok) => cv.toBlob((x) => ok(x!), 'image/png'));
-  const file = new File([blob], `AI총선_${title.slice(0, 20)}.png`, { type: 'image/png' });
-  const data = { files: [file], title: 'AI 추천 총선 개표방송', text: `「${title}」 AI 6곳 개표 결과`, url };
-  if (navigator.canShare?.(data)) {
-    try {
-      await navigator.share(data);
-      return 'shared';
-    } catch (e) {
-      if ((e as Error).name === 'AbortError') return 'cancel';
-    }
+  return new File([blob], `AI총선_${title.slice(0, 20)}.png`, { type: 'image/png' });
+};
+
+/** 이 기기에서 이미지 공유(공유 시트)를 쓸 수 있나 */
+export function canShareImage() {
+  try {
+    return Boolean(navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] }));
+  } catch {
+    return false;
   }
+}
+
+/** PNG로 내려받기 */
+export async function saveCard(cv: HTMLCanvasElement, title: string) {
+  const file = await fileOf(cv, title);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  a.href = URL.createObjectURL(file);
   a.download = file.name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  return 'saved';
+}
+
+/** 공유 시트로 보내기. 취소하면 false */
+export async function shareCard(cv: HTMLCanvasElement, title: string, url: string) {
+  const file = await fileOf(cv, title);
+  try {
+    await navigator.share({ files: [file], title: 'AI 추천 총선 개표방송', text: `「${title}」 AI 6곳 개표 결과`, url });
+    return true;
+  } catch {
+    return false;
+  }
 }

@@ -6,7 +6,7 @@ import { callRace, firstPlace, seatsOf, tally, type Result } from '../election';
 import type { Broadcast, Citation, Station } from '../types';
 import { STATION_COLORS } from '../colors';
 const Answer = lazy(() => import('./Answer').then((m) => ({ default: m.Answer })));
-import { drawCard, shareCard } from '../card';
+import { canShareImage, drawCard, saveCard, shareCard } from '../card';
 
 const STEP_MS = 1900;
 
@@ -212,10 +212,18 @@ export default function DistrictView({ b, result }: { b: Broadcast; result: Resu
         </section>
       </div>
 
-      {preview && <CardModal url={preview.url} alt={`「${d.text}」 개표 결과 카드`} onShare={async () => {
-        const r = await shareCard(preview.cv, d.text, location.href);
-        if (r === 'saved') flash('이미지를 저장했어요');
-      }} onClose={closePreview} />}
+      {preview && (
+        <CardModal
+          url={preview.url}
+          alt={`「${d.text}」 개표 결과 카드`}
+          onSave={async () => {
+            await saveCard(preview.cv, d.text);
+            flash('이미지를 저장했어요');
+          }}
+          onShare={canShareImage() ? () => shareCard(preview.cv, d.text, location.href) : undefined}
+          onClose={closePreview}
+        />
+      )}
       {toast && <div className="toast">{toast}</div>}
       {open && <StationDrawer st={open} week={d.week} slug={d.slug} names={d.names} onClose={closeDrawer} />}
     </div>
@@ -286,16 +294,21 @@ function StationDrawer({ st, week, slug, names, onClose }: { st: Station; week: 
   );
 }
 
-function CardModal({ url, alt, onShare, onClose }: { url: string; alt: string; onShare: () => void; onClose: () => void }) {
+function CardModal({ url, alt, onSave, onShare, onClose }: { url: string; alt: string; onSave: () => void; onShare?: () => void; onClose: () => void }) {
   const ref = useDialog<HTMLDivElement>(onClose);
   return (
     <div className="drawer-bg card-bg" onClick={onClose}>
       <div ref={ref} className="card-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="결과 카드">
         <img src={url} alt={alt} />
         <div className="controls">
-          <button className="btn primary" onClick={onShare}>
-            공유 · 저장
+          <button className="btn primary" onClick={onSave}>
+            이미지 저장
           </button>
+          {onShare && (
+            <button className="btn" onClick={onShare}>
+              공유하기
+            </button>
+          )}
           <button className="btn ghost" onClick={onClose}>
             닫기
           </button>

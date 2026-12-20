@@ -1,5 +1,5 @@
 // 선거제도 개혁 시뮬레이터: 같은 투표지로 규칙만 바꿔 다시 개표한다 (이 방송의 가상 규칙)
-import { firstPlace, seatsOf, tally, type Standing } from './election';
+import { byName, firstPlace, seatsOf, tally, type Standing } from './election';
 import type { District, Model } from './types';
 
 export type RuleKey = 'current' | 'equal' | 'proportional' | 'runoff' | 'majority';
@@ -13,7 +13,7 @@ export const RULES: { key: RuleKey; name: string; short: string; desc: string }[
 ];
 
 const ok = (d: District) => d.stations.filter((s) => s.status === 'ok' && s.ballot.length);
-const sortS = (a: Standing, b: Standing) => b.seats - a.seats || b.mentions - a.mentions || a.name.localeCompare(b.name);
+const sortS = (a: Standing, b: Standing) => b.seats - a.seats || b.mentions - a.mentions || byName(a.name, b.name);
 
 /** 규칙 하나로 선거구 하나를 개표: 정렬된 순위표 */
 export function runRule(d: District, models: Model[], rule: RuleKey): Standing[] {
@@ -21,7 +21,7 @@ export function runRule(d: District, models: Model[], rule: RuleKey): Standing[]
   if (rule === 'current') return tally(d.stations, seats, d.names);
   if (rule === 'equal') return tally(d.stations, Object.fromEntries(models.map((m) => [m.id, 1])), d.names);
   const base = tally(d.stations, seats, d.names);
-  if (rule === 'majority') return [...base].sort((a, b) => b.mentions - a.mentions || b.seats - a.seats || a.name.localeCompare(b.name));
+  if (rule === 'majority') return [...base].sort((a, b) => b.mentions - a.mentions || b.seats - a.seats || byName(a.name, b.name));
   if (rule === 'proportional') {
     const share = [0.5, 0.3, 0.2];
     const m = new Map(base.map((s) => [s.id, { ...s, seats: 0 }]));

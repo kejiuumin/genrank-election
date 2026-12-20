@@ -63,7 +63,7 @@ function weekBallots(history, week) {
 
 let SEATS = {};
 // 한 주의 AI별 투표지로 이 방송 규칙(가중 승자독식)의 당선자 id
-function winnerOf(ballots) {
+function winnerOf(ballots, names = {}) {
   const score = {};
   const mentions = {};
   for (const [model, list] of Object.entries(ballots)) {
@@ -74,7 +74,7 @@ function winnerOf(ballots) {
     for (const c of firsts) score[c.id] = (score[c.id] ?? 0) + (SEATS[model] ?? 0) / firsts.length;
   }
   const ids = Object.keys(mentions);
-  ids.sort((a, b) => (score[b] ?? 0) - (score[a] ?? 0) || mentions[b] - mentions[a] || a.localeCompare(b));
+  ids.sort((a, b) => (score[b] ?? 0) - (score[a] ?? 0) || mentions[b] - mentions[a] || (names[a] ?? a).localeCompare(names[b] ?? b, 'ko'));
   return ids[0] ?? null;
 }
 
@@ -104,7 +104,7 @@ async function toDistrict(res, province) {
     past: weeks
       .filter((w) => w < res.week_start)
       .reverse()
-      .map((w) => ({ week: w, winner: winnerOf(weekBallots(history, w)) })),
+      .map((w) => ({ week: w, winner: winnerOf(weekBallots(history, w), names) })),
     names,
   };
 }
