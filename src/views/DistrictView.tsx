@@ -1,0 +1,198 @@
+import { useEffect, useMemo, useState } from 'react';
+import { modelLabel, stationLabel, timeKST } from '../data';
+import { callRace, firstPlace, seatsOf, tally, type Result } from '../election';
+import type { Broadcast, Station } from '../types';
+import { STATION_COLORS } from '../colors';
+
+const STEP_MS = 1900;
+
+export default function DistrictView({ b, result }: { b: Broadcast; result: Result }) {
+  const d = result.district;
+  const seats = useMemo(() => seatsOf(b.models), [b.models]);
+  const colorOf = (model: string) => STATION_COLORS[Math.max(0, b.models.findIndex((m) => m.id === model)) % STATION_COLORS.length];
+  const province = b.provinces.find((p) => p.key === d.province);
+
+  const [counted, setCounted] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [open, setOpen] = useState<Station | null>(null);
+  const total = d.stations.length;
+  const done = counted >= total;
+
+  useEffect(() => {
+    if (!playing || done) return;
+    const t = setTimeout(() => setCounted((c) => c + 1), counted === 0 ? 600 : STEP_MS);
+    return () => clearTimeout(t);
+  }, [playing, counted, done]);
+
+  const standings = tally(d.stations, seats, d.names, counted);
+  const countedSeats = d.stations.slice(0, counted).reduce((s, st) => s + (seats[st.model] ?? 0), 0);
+  const allSeats = d.stations.reduce((s, st) => s + (seats[st.model] ?? 0), 0);
+  const call = callRace(standings, allSeats - countedSeats, done);
+  const leader = standings[0];
+  const exitPoll = result.incumbent;
+  const top = standings.slice(0, 6);
+  const maxSeats = Math.max(50, ...top.map((s) => s.seats));
+
+  return (
+    <div className="district">
+      <a href="#/" className="back">‹ 전체 개표 현황</a>
+      <p className="kicker">
+        {province?.nickname} · {province?.name} 선거구
+      </p>
+      <h1 className="district-title">「{d.text}」</h1>
+      <p className="sub">
+        GenRank.com이 {d.week} 주에 AI 6곳에 똑같이 물은 질문입니다. 투표소는 실제로 답이 들어온 순서대로 엽니다.
+      </p>
+
+      {exitPoll && (
+        <div className="exitpoll">
+          <span className="ep-tag">출구조사</span>
+          <span>
+            지난주({d.previous?.week}) 결과로 본 예상 당선자 <b>{exitPoll.name}</b>
+          </span>
+          {done && (
+            <span className={`ep-verdict ${exitPoll.id === leader?.id ? 'hit' : 'miss'}`}>
+              {exitPoll.id === leader?.id ? '적중' : '빗나감'}
+            </span>
+          )}
+        </div>
+      )}
+
+      <div className="controls">
+        {counted === 0 && !playing ? (
+          <button className="btn primary" onClick={() => setPlaying(true)}>
+            ▶ 개표 시작
+          </button>
+        ) : done ? (
+          <button
+            className="btn"
+            onClick={() => {
+              setCounted(0);
+              setPlaying(true);
+            }}
+          >
+            ↺ 다시 개표
+          </button>
+        ) : (
+          <button className="btn" onClick={() => setPlaying((p) => !p)}>
+            {playing ? '❚❚ 잠시 멈춤' : '▶ 계속'}
+          </button>
+        )}
+        {!done && (
+          <button className="btn ghost" onClick={() => setCounted(total)}>
+            결과 바로 보기
+          </button>
+        )}
+        <div className="progress">
+          <span>개표율</span>
+          <div className="progress-bar">
+            <i style={{ width: `${(countedSeats / allSeats) * 100}%` }} />
+          </div>
+          <b>{Math.round((countedSeats / allSeats) * 100)}%</b>
+        </div>
+      </div>
+
+      <div className="count-grid">
+        <section className="board">
+          {call !== 'counting' && leader && (
+            <div className={`call ${call}`}>
+              <em>{call === 'confirmed' ? '당선 확정' : '당선 확실'}</em>
+              <b>{leader.name}</b>
+              {call === 'confirmed' && result.incumbent && (
+                <span>
+                  {result.kind === 'hold' ? '현역 재선 성공' : `현역 ${result.incumbent.name} 꺾고 첫 당선`}
+                  {result.unanimous ? ' · 투표소 6곳 싹쓸이' : ''}
+                </span>
+              )}
+            </div>
+          )}
+          {counted === 0 && <p className="waiting">투표함 도착 대기 중. 개표를 시작하세요.</p>}
+          <ol className="bars">
+            {top.map((s, i) => (
+              <li key={s.id} className={i === 0 && counted > 0 ? 'lead' : ''}>
+                <span className="cand">{s.name}</span>
+                <div className="bar">
+                  <i style={{ width: `${(s.seats / maxSeats) * 100}%` }} />
+                </div>
+                <span className="seats">
+                  <b>{s.seats % 1 ? s.seats.toFixed(1) : s.seats}</b>석
+                </span>
+                <span className="mentions">{s.mentions}곳 언급</span>
+              </li>
+            ))}
+          </ol>
+          <p className="rule">
+            개표 규칙(이 방송 기준): 투표소는 자기 답의 1위에게 의석을 모두 줍니다. 공동 1위면 나눠 줍니다. 의석이 같으면 언급한 투표소가 많은 후보가 앞섭니다.
+          </p>
+        </section>
+
+        <section className="stations">
+          {d.stations.map((st, i) => {
+            const opened = i < counted;
+            const firsts = firstPlace(st.ballot).map((id) => d.names[id] ?? id);
+            return (
+              <button
+                key={st.model}
+                className={`station ${opened ? 'opened' : ''} ${i === counted - 1 ? 'just' : ''}`}
+                style={{ borderLeftColor: colorOf(st.model) }}
+                onClick={() => opened && setOpen(st)}
+                disabled={!opened}
+              >
+                <span className="st-time">{timeKST(st.measuredAt)}</span>
+                <span className="st-name">{stationLabel(st.model)}</span>
+                <span className="st-seats">{seats[st.model]}석</span>
+                <span className="st-result">
+                  {!opened ? '개표 대기' : st.status !== 'ok' || !st.ballot.length ? '무효 (답 없음)' : `1위 ${firsts.join(' · ')}`}
+                </span>
+                {opened && <span className="st-more">답변 원문 보기 ›</span>}
+              </button>
+            );
+          })}
+        </section>
+      </div>
+
+      {open && <StationDrawer st={open} names={d.names} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}
+
+function StationDrawer({ st, names, onClose }: { st: Station; names: Record<string, string>; onClose: () => void }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    addEventListener('keydown', k);
+    return () => removeEventListener('keydown', k);
+  }, [onClose]);
+  return (
+    <div className="drawer-bg" onClick={onClose}>
+      <aside className="drawer" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={`${modelLabel(st.model)} 답변`}>
+        <button className="drawer-x" onClick={onClose} aria-label="닫기">
+          ×
+        </button>
+        <p className="kicker">{timeKST(st.measuredAt)} 개표</p>
+        <h2>{stationLabel(st.model)}의 투표지</h2>
+        <ol className="ballot">
+          {st.ballot.map((c) => (
+            <li key={c.id}>
+              <b>{c.rank}위</b> {names[c.id] ?? c.name}
+            </li>
+          ))}
+        </ol>
+        <h3>근거로 든 출처 {st.citations.length}곳</h3>
+        <ul className="cites">
+          {st.citations.map((c) => (
+            <li key={c.url}>
+              <a href={c.url} target="_blank" rel="noreferrer noopener">
+                {c.title || c.domain}
+              </a>
+              <span>{c.domain}</span>
+            </li>
+          ))}
+          {!st.citations.length && <li className="dim">출처 없이 답함</li>}
+        </ul>
+        <h3>답변 원문</h3>
+        <pre className="answer">{st.text}</pre>
+        <p className="dim">출처: GenRank.com</p>
+      </aside>
+    </div>
+  );
+}

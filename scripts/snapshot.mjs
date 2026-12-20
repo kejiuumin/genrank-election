@@ -1,0 +1,137 @@
+// 한 주의 개표 자료를 GenRank.com API에서 받아 public/data/에 JSON으로 저장한다.
+// 사이트는 이 JSON만 읽으므로 방문자가 많아도 API를 부르지 않는다.
+// 사용: GENRANK_API_KEY=grk_... node scripts/snapshot.mjs  (또는 .env 에 키)
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { PROVINCES } from './provinces.mjs';
+
+const BASE = 'https://www.genrank.com/api/v2';
+const OUT = new URL('../public/data/', import.meta.url);
+
+async function apiKey() {
+  if (process.env.GENRANK_API_KEY) return process.env.GENRANK_API_KEY.trim();
+  const envFile = new URL('../.env', import.meta.url);
+  if (existsSync(envFile)) {
+    const line = (await readFile(envFile, 'utf8')).split(/\r?\n/).find((l) => l.startsWith('GENRANK_API_KEY='));
+    if (line) return line.slice('GENRANK_API_KEY='.length).trim();
+  }
+  throw new Error('GENRANK_API_KEY가 없습니다 (.env 또는 환경 변수)');
+}
+
+const KEY = await apiKey();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let calls = 0;
+
+// 분당 한도(30)를 넘지 않게 2.1초 간격. 429면 Retry-After만큼 기다렸다 다시.
+async function get(path, query = {}) {
+  const url = new URL(BASE + path);
+  for (const [k, v] of Object.entries({ language: 'ko', ...query })) url.searchParams.set(k, String(v));
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await sleep(2100);
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${KEY}` } });
+    calls++;
+    if (res.status === 429) {
+      const wait = Number(res.headers.get('Retry-After') ?? 60);
+      if (wait > 300) throw new Error(`한도 소진: ${path} (Retry-After ${wait}s)`);
+      await sleep(wait * 1000);
+      continue;
+    }
+    if (!res.ok) throw new Error(`${res.status} ${path}: ${(await res.text()).slice(0, 200)}`);
+    return res.json();
+  }
+  throw new Error(`재시도 실패: ${path}`);
+}
+
+const pickEntity = (e) => ({ id: e.id, name: e.name, rank: e.rank });
+
+// 질문 history에서 특정 주의 AI별 결과(언급 여부·순위)를 꺼낸다.
+function weekBallots(history, week) {
+  const byModel = {};
+  for (const p of history.points ?? []) {
+    if (p.week_start !== week || !p.model_id || !p.mentioned) continue;
+    (byModel[p.model_id] ??= []).push({ id: p.entity_id, rank: p.rank });
+  }
+  for (const list of Object.values(byModel)) list.sort((a, b) => a.rank - b.rank);
+  return byModel;
+}
+
+async function main() {
+  const runs = await get('/runs');
+  const done = runs.runs.find((r) => r.status === 'completed' && r.scope === 'national');
+  const week = done.week_start;
+  const [models, methodology] = [await get('/models'), await get('/methodology')];
+
+  const provinces = [];
+  const weekVersions = {};
+  const districts = [];
+  for (const prov of PROVINCES) {
+    const qs = await get(`/categories/${prov.key}/questions`, { limit: 50 });
+    const ranking = await get(`/categories/${prov.key}/rankings`, { limit: 10 });
+    if (!Object.keys(weekVersions).length) {
+      const hist = await get(`/categories/${prov.key}/history`, { weeks: 12, top: 1 });
+      for (const w of hist.weeks) weekVersions[w.week_start] = w.methodology_version;
+    }
+    const slugs = qs.questions.filter((q) => q.status === 'active' && !q.region_id).map((q) => q.slug).slice(0, prov.max ?? 8);
+    console.log(`${prov.key}: ${slugs.length}/${qs.total} questions`);
+    if (!slugs.length) continue;
+    provinces.push({
+      key: prov.key,
+      name: qs.category.name_ko,
+      nickname: prov.nickname,
+      color: prov.color,
+      week: ranking.week_start,
+      previousWeek: ranking.previous_week,
+      methodologyVersion: ranking.methodology_version,
+      ranking: ranking.rankings.map((r) => ({ id: r.id, name: r.name, rank: r.rank, previousRank: r.previous_rank, score: r.score })),
+      districts: slugs,
+    });
+    const bulk = await get('/questions/results', { slugs: slugs.join(',') });
+    for (const res of bulk.results) {
+      const history = await get(`/questions/${res.question.slug}/history`, { weeks: 8 });
+      const weeks = [...new Set((history.points ?? []).map((p) => p.week_start))].sort();
+      const prevWeek = weeks.filter((w) => w < res.week_start).at(-1) ?? null;
+      const names = Object.fromEntries([...(res.entities ?? []), ...(history.entities ?? [])].map((e) => [e.id, e.name]));
+      districts.push({
+        slug: res.question.slug,
+        province: prov.key,
+        text: res.question.text,
+        week: res.week_start,
+        methodologyVersion: res.methodology_version,
+        stations: res.responses
+          .map((r) => ({
+            model: r.model_id,
+            measuredAt: r.measured_at,
+            status: r.status,
+            ballot: r.entities.map(pickEntity),
+            citations: r.citations.map((c) => ({ domain: c.domain, title: c.title, url: c.url, type: c.type })),
+            text: r.response_text,
+          }))
+          .sort((a, b) => a.measuredAt.localeCompare(b.measuredAt)),
+        previous: prevWeek ? { week: prevWeek, ballots: weekBallots(history, prevWeek) } : null,
+        names,
+      });
+    }
+  }
+
+  const broadcast = {
+    week,
+    generatedAt: new Date().toISOString(),
+    source: 'GenRank.com',
+    run: { weekStart: done.week_start, startedAt: done.started_at, completedAt: done.completed_at, questions: done.questions_total },
+    models: models.models.map((m) => ({ id: m.model_id, name: m.name, provider: m.provider, weight: m.weight })),
+    weekVersions,
+    methodology: { current: methodology.current, next: methodology.next, notice: methodology.changelog?.[0] ?? null },
+    provinces,
+    districts,
+  };
+  await mkdir(new URL(`${week}/`, OUT), { recursive: true });
+  await writeFile(new URL(`${week}/broadcast.json`, OUT), JSON.stringify(broadcast));
+  const indexFile = new URL('index.json', OUT);
+  const index = existsSync(indexFile) ? JSON.parse(await readFile(indexFile, 'utf8')) : { weeks: [] };
+  index.weeks = [...new Set([week, ...index.weeks])].sort().reverse();
+  index.latest = index.weeks[0];
+  await writeFile(indexFile, JSON.stringify(index, null, 1));
+  console.log(`week ${week}: ${provinces.length} provinces, ${districts.length} districts, ${calls} calls`);
+}
+
+await main();
