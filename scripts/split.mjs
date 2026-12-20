@@ -8,6 +8,30 @@ const OUT = new URL('../public/data/', import.meta.url);
 
 const ballotName = (d, id) => d.stations.flatMap((s) => s.ballot).find((c) => c.id === id)?.name;
 
+// AI별 출처 습관: 답변 원문을 떼어 내기 전에 집계해 둔다
+function profilesOf(broadcast) {
+  const out = {};
+  for (const d of broadcast.districts) {
+    for (const s of d.stations) {
+      const p = (out[s.model] ??= { answers: 0, ok: 0, cites: 0, types: {}, domains: {} });
+      p.answers++;
+      if (s.status === 'ok' && s.ballot.length) p.ok++;
+      for (const c of s.citations ?? []) {
+        p.cites++;
+        p.types[c.type ?? 'other'] = (p.types[c.type ?? 'other'] ?? 0) + 1;
+        if (c.domain) p.domains[c.domain] = (p.domains[c.domain] ?? 0) + 1;
+      }
+    }
+  }
+  for (const p of Object.values(out)) {
+    p.domains = Object.entries(p.domains)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6)
+      .map(([domain, n]) => ({ domain, n }));
+  }
+  return out;
+}
+
 export async function writeSplit(broadcast) {
   const dir = new URL(`${broadcast.week}/d/`, OUT);
   await mkdir(dir, { recursive: true });
@@ -32,7 +56,7 @@ export async function writeSplit(broadcast) {
     await writeFile(new URL(`${encodeURIComponent(d.slug)}.json`, dir), JSON.stringify(detail));
     districts.push({ ...d, stations, previous, names });
   }
-  const light = { ...broadcast, districts, split: true };
+  const light = { ...broadcast, districts, profiles: profilesOf(broadcast), split: true };
   await writeFile(new URL(`${broadcast.week}/broadcast.json`, OUT), JSON.stringify(light));
   return light;
 }

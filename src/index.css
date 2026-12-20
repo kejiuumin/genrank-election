@@ -248,6 +248,31 @@ mark.mx { background: #4c7dff33; }
 .ch-w s { color: var(--dim); }
 .ch-w b { color: var(--gold); }
 
+/* 투표소 성향 */
+.ai-teaser { border-color: var(--blue); background: linear-gradient(90deg, #142453, var(--panel2)); }
+.ai-teaser .kicker { color: #8fb0ff; }
+.aiview h1 { font-size: clamp(1.5rem, 3.6vw, 2.4rem); font-weight: 900; }
+.aiview h1 span { color: var(--gold); }
+.ai-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.ai-card { background: var(--panel); border: 1px solid var(--line); border-top: 6px solid; border-radius: 14px; padding: 16px; }
+.ai-card header { display: flex; justify-content: space-between; align-items: baseline; }
+.ai-card h2 { font-size: 1.15rem; margin: 0; }
+.ai-seat { color: var(--gold); font-weight: 800; }
+.ai-nick { margin: 4px 0 12px; color: var(--dim); font-size: .9rem; }
+.ai-nick b { color: var(--text); }
+.ai-card dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 14px; }
+.ai-card dl div { background: var(--panel2); border-radius: 10px; padding: 8px; }
+.ai-card dt { font-size: .75rem; color: var(--dim); }
+.ai-card dd { margin: 0; font-size: 1.4rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.ai-card small { display: block; font-size: .66rem; color: var(--dim); line-height: 1.3; }
+.stack { display: flex; gap: 2px; height: 14px; border-radius: 4px; overflow: hidden; }
+.stack-cap { font-size: .78rem; color: var(--dim); margin: 6px 0 10px; }
+.ai-card h3 { font-size: .8rem; color: var(--dim); margin: 0 0 4px; }
+.domains { list-style: none; padding: 0; margin: 0; font-size: .85rem; }
+.domains li { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--line); padding: 3px 0; }
+.domains b { color: var(--dim); font-weight: 600; }
+.rule a { color: var(--gold); }
+
 /* 광역 */
 .provinceview h1, .law h1 { font-size: clamp(1.5rem, 3.6vw, 2.3rem); font-weight: 900; }
 .official { list-style: none; padding: 0; display: grid; gap: 8px; margin: 0 0 28px; }
@@ -289,8 +314,10 @@ mark.mx { background: #4c7dff33; }
   .masthead-meta .dim { display: none; }
   .koreamap { display: flex; flex-direction: column; }
   .rules { grid-template-columns: 1fr 1fr; }
+  .ai-grid { grid-template-columns: 1fr; }
   .power li { grid-template-columns: 1fr; gap: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+@media (max-width: 1100px) and (min-width: 821px) { .ai-grid { grid-template-columns: 1fr 1fr; } }

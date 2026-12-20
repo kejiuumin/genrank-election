@@ -57,6 +57,10 @@ export default function Home({ b, results }: { b: Broadcast; results: Result[] }
       </section>
 
       <section className="panel">
+        <a href="#/ai" className="local-teaser ai-teaser">
+          <span className="kicker">투표소 성향 분석</span>
+          <b>어느 AI 말을 믿을까? 적중률·나 홀로 1위·출처 습관 비교 ›</b>
+        </a>
         <a href="#/reform" className="local-teaser reform-teaser">
           <span className="kicker">선거제도 개혁 시뮬레이터</span>
           <b>가중치를 없애고 1 AI 1표로 하면? 투표지는 그대로, 규칙만 바꿔 다시 개표 ›</b>

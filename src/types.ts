@@ -87,5 +87,7 @@ export interface Broadcast {
   };
   provinces: Province[];
   locals?: Local[];
+  /** AI별 출처 습관 (scripts/split.mjs가 집계) */
+  profiles?: Record<string, { answers: number; ok: number; cites: number; types: Record<string, number>; domains: { domain: string; n: number }[] }>;
   districts: District[];
 }
