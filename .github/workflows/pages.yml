@@ -82,7 +82,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   # 자료 받기에 실패했으면 사이트는 지난 자료로 배포하고, 실행은 실패로 표시해 메일 알림이 가게 한다
   alert:
