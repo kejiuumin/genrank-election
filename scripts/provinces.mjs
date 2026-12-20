@@ -11,3 +11,6 @@ export const PROVINCES = [
   { key: 'products-fashion-shoes', nickname: '운동화도', color: '#0b7285' },
   { key: 'products-food-beer', nickname: '치맥도', color: '#c99a06' },
 ];
+
+// 지방선거: GenRank.com 지역 측정 질문(시도·시군구별 "OO 카페 추천해 줘")을 지역 선거구로 쓴다
+export const LOCALS = [{ key: 'places-cafes', name: '카페 및 베이커리', nickname: '동네 카페 지방선거' }];

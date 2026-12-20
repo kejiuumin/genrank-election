@@ -85,3 +85,9 @@ export function resultOf(d: District, models: Model[], weekVersions: Record<stri
   const kind = !incumbent ? 'new' : incumbent.id === winner?.id ? 'hold' : 'flip';
   return { district: d, standings, winner, margin, incumbent, unanimous, kind };
 }
+
+/** 당선자를 1위로 뽑은 투표소들. 2곳 이상이면 합의 당선, 1곳이면 그 AI가 혼자 정한 셈 */
+export function backersOf(r: Result): string[] {
+  if (!r.winner) return [];
+  return r.district.stations.filter((s) => s.status === 'ok' && firstPlace(s.ballot).includes(r.winner!.id)).map((s) => s.model);
+}

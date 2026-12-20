@@ -1,4 +1,4 @@
-import type { Broadcast } from './types';
+import type { Broadcast, District } from './types';
 
 const BASE = import.meta.env.BASE_URL + 'data/';
 
@@ -42,4 +42,15 @@ export function weekTitle(week: string) {
   const isoYear = thursday.getUTCFullYear();
   const n = Math.ceil(((thursday.getTime() - Date.UTC(isoYear, 0, 1)) / 86400000 + 1) / 7);
   return `${isoYear}년 제${n}주`;
+}
+
+/** 선거구 머리글과 돌아갈 곳: 총선(광역) 또는 지방선거(지역) */
+export function placeOf(b: Broadcast, d: District) {
+  if (d.region) {
+    const loc = b.locals?.find((l) => `local:${l.key}` === d.province);
+    const where = d.region.level === 'sido' ? d.region.name : `${d.region.sido} ${d.region.name}`;
+    return { kicker: `${loc?.nickname ?? '지방선거'} · ${where}`, back: `#/local/${loc?.key ?? ''}`, backLabel: '‹ 지방선거 지도' };
+  }
+  const p = b.provinces.find((x) => x.key === d.province);
+  return { kicker: `${p?.nickname ?? ''} · ${p?.name ?? ''} 선거구`, back: '#/', backLabel: '‹ 전체 개표 현황' };
 }

@@ -7,6 +7,7 @@ import Home from './views/Home';
 import DistrictView from './views/DistrictView';
 import ProvinceView from './views/ProvinceView';
 import LawView from './views/LawView';
+import LocalView from './views/LocalView';
 import Ticker from './views/Ticker';
 import LiveBanner from './views/LiveBanner';
 import { phaseOf, useLive } from './live';
@@ -35,7 +36,8 @@ export default function App() {
   }, []);
 
   const results = useMemo(() => (data ? data.districts.map((d) => resultOf(d, data.models, data.weekVersions)) : []), [data]);
-  const news = useMemo(() => (data ? headlines(data, results) : []), [data, results]);
+  const national = useMemo(() => results.filter((r) => !r.district.region), [results]);
+  const news = useMemo(() => (data ? headlines(data, national) : []), [data, national]);
 
   if (error) return <div className="state">개표 자료를 불러오지 못했습니다. {error}</div>;
   if (!data) return <div className="state">개표소 연결 중…</div>;
@@ -48,10 +50,13 @@ export default function App() {
   } else if (route[0] === 'p') {
     const p = data.provinces.find((x) => x.key === route[1]);
     view = p ? <ProvinceView b={data} province={p} results={results} /> : <NotFound />;
+  } else if (route[0] === 'local') {
+    const l = data.locals?.find((x) => x.key === route[1]) ?? data.locals?.[0];
+    view = l ? <LocalView b={data} local={l} results={results} /> : <NotFound />;
   } else if (route[0] === 'law') {
     view = <LawView b={data} />;
   } else {
-    view = <Home b={data} results={results} />;
+    view = <Home b={data} results={national} />;
   }
 
   return (

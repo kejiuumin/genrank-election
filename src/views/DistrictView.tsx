@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { modelLabel, stationLabel, timeKST } from '../data';
+import { modelLabel, placeOf, stationLabel, timeKST } from '../data';
 import { callRace, firstPlace, seatsOf, tally, type Result } from '../election';
 import type { Broadcast, Station } from '../types';
 import { STATION_COLORS } from '../colors';
@@ -12,7 +12,7 @@ export default function DistrictView({ b, result }: { b: Broadcast; result: Resu
   const d = result.district;
   const seats = useMemo(() => seatsOf(b.models), [b.models]);
   const colorOf = (model: string) => STATION_COLORS[Math.max(0, b.models.findIndex((m) => m.id === model)) % STATION_COLORS.length];
-  const province = b.provinces.find((p) => p.key === d.province);
+  const place = placeOf(b, d);
 
   const [counted, setCounted] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -51,9 +51,9 @@ export default function DistrictView({ b, result }: { b: Broadcast; result: Resu
 
   return (
     <div className="district">
-      <a href="#/" className="back">‹ 전체 개표 현황</a>
+      <a href={place.back} className="back">{place.backLabel}</a>
       <p className="kicker">
-        {province?.nickname} · {province?.name} 선거구
+        {place.kicker}
       </p>
       <h1 className="district-title">「{d.text}」</h1>
       <p className="sub">

@@ -3,7 +3,7 @@
 // 사용: GENRANK_API_KEY=grk_... node scripts/snapshot.mjs  (또는 .env 에 키)
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { PROVINCES } from './provinces.mjs';
+import { LOCALS, PROVINCES } from './provinces.mjs';
 
 const BASE = 'https://www.genrank.com/api/v2';
 const OUT = new URL('../public/data/', import.meta.url);
@@ -55,6 +55,32 @@ function weekBallots(history, week) {
   return byModel;
 }
 
+async function toDistrict(res, province) {
+  const history = await get(`/questions/${res.question.slug}/history`, { weeks: 8 });
+  const weeks = [...new Set((history.points ?? []).map((p) => p.week_start))].sort();
+  const prevWeek = weeks.filter((w) => w < res.week_start).at(-1) ?? null;
+  const names = Object.fromEntries([...(res.entities ?? []), ...(history.entities ?? [])].map((e) => [e.id, e.name]));
+  return {
+    slug: res.question.slug,
+    province,
+    text: res.question.text,
+    week: res.week_start,
+    methodologyVersion: res.methodology_version,
+    stations: res.responses
+      .map((r) => ({
+        model: r.model_id,
+        measuredAt: r.measured_at,
+        status: r.status,
+        ballot: r.entities.map(pickEntity),
+        citations: r.citations.map((c) => ({ domain: c.domain, title: c.title, url: c.url, type: c.type })),
+        text: r.response_text,
+      }))
+      .sort((a, b) => a.measuredAt.localeCompare(b.measuredAt)),
+    previous: prevWeek ? { week: prevWeek, ballots: weekBallots(history, prevWeek) } : null,
+    names,
+  };
+}
+
 async function main() {
   const runs = await get('/runs');
   const done = runs.runs.find((r) => r.status === 'completed' && r.scope === 'national');
@@ -86,31 +112,31 @@ async function main() {
       districts: slugs,
     });
     const bulk = await get('/questions/results', { slugs: slugs.join(',') });
-    for (const res of bulk.results) {
-      const history = await get(`/questions/${res.question.slug}/history`, { weeks: 8 });
-      const weeks = [...new Set((history.points ?? []).map((p) => p.week_start))].sort();
-      const prevWeek = weeks.filter((w) => w < res.week_start).at(-1) ?? null;
-      const names = Object.fromEntries([...(res.entities ?? []), ...(history.entities ?? [])].map((e) => [e.id, e.name]));
-      districts.push({
-        slug: res.question.slug,
-        province: prov.key,
-        text: res.question.text,
-        week: res.week_start,
-        methodologyVersion: res.methodology_version,
-        stations: res.responses
-          .map((r) => ({
-            model: r.model_id,
-            measuredAt: r.measured_at,
-            status: r.status,
-            ballot: r.entities.map(pickEntity),
-            citations: r.citations.map((c) => ({ domain: c.domain, title: c.title, url: c.url, type: c.type })),
-            text: r.response_text,
-          }))
-          .sort((a, b) => a.measuredAt.localeCompare(b.measuredAt)),
-        previous: prevWeek ? { week: prevWeek, ballots: weekBallots(history, prevWeek) } : null,
-        names,
-      });
+    for (const res of bulk.results) districts.push(await toDistrict(res, prov.key));
+  }
+
+  // 지방선거
+  const { regions } = await get('/regions');
+  const regionById = Object.fromEntries(regions.map((r) => [r.id, r]));
+  const locals = [];
+  for (const loc of LOCALS) {
+    const regs = regions.filter((r) => r.leaves.some((l) => l.key === loc.key && l.published));
+    const slugs = regs.map((r) => `${loc.key}--${r.slug}`);
+    const got = [];
+    for (let i = 0; i < slugs.length; i += 50) {
+      const bulk = await get('/questions/results', { slugs: slugs.slice(i, i + 50).join(',') });
+      for (const res of bulk.results) {
+        const r = regionById[res.question.region_id];
+        if (!r) continue;
+        const sido = r.level === 'sido' ? r : regionById[r.parent_id];
+        const d = await toDistrict(res, `local:${loc.key}`);
+        d.region = { id: r.id, name: r.name_ko, level: r.level, sido: sido?.name_ko ?? r.name_ko };
+        districts.push(d);
+        got.push(d.slug);
+      }
     }
+    console.log(`지방선거 ${loc.key}: ${got.length}/${slugs.length} regions`);
+    locals.push({ key: loc.key, name: loc.name, nickname: loc.nickname, districts: got });
   }
 
   const broadcast = {
@@ -122,6 +148,7 @@ async function main() {
     weekVersions,
     methodology: { current: methodology.current, next: methodology.next, notice: methodology.changelog?.[0] ?? null },
     provinces,
+    locals,
     districts,
   };
   await mkdir(new URL(`${week}/`, OUT), { recursive: true });

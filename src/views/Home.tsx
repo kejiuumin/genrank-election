@@ -57,6 +57,12 @@ export default function Home({ b, results }: { b: Broadcast; results: Result[] }
       </section>
 
       <section className="panel">
+        {b.locals?.map((l) => (
+          <a key={l.key} href={`#/local/${l.key}`} className="local-teaser">
+            <span className="kicker">지방선거 동시 개표</span>
+            <b>{l.nickname}: “OO 카페 추천해 줘” {l.districts.length}개 지역 지도 ›</b>
+          </a>
+        ))}
         <h2>선거구 개표 현황</h2>
         <div className="legend">
           <span className="lg hold">현역 재선</span>

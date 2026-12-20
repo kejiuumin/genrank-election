@@ -1,5 +1,5 @@
 import { firstPlace, type Result, type Standing } from './election';
-import { stationLabel, weekTitle } from './data';
+import { placeOf, stationLabel, weekTitle } from './data';
 import { STATION_COLORS } from './colors';
 import type { Broadcast } from './types';
 
@@ -43,7 +43,6 @@ const num = (n: number) => (n % 1 ? n.toFixed(1) : String(n));
 export async function drawCard(b: Broadcast, r: Result, seats: Record<string, number>): Promise<HTMLCanvasElement> {
   await document.fonts.ready;
   const d = r.district;
-  const province = b.provinces.find((p) => p.key === d.province);
   const cv = document.createElement('canvas');
   cv.width = W;
   cv.height = H;
@@ -76,7 +75,7 @@ export async function drawCard(b: Broadcast, r: Result, seats: Record<string, nu
   let y = 170;
   f(800, 28);
   ctx.fillStyle = C.hot;
-  ctx.fillText(`${province?.nickname ?? ''} · ${province?.name ?? ''} 선거구`, P, y);
+  ctx.fillText(placeOf(b, d).kicker, P, y);
   y += 62;
   f(900, 50);
   ctx.fillStyle = C.text;

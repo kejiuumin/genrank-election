@@ -33,6 +33,16 @@ export interface District {
   stations: Station[];
   previous: { week: string; ballots: Record<string, { id: string; rank: number }[]> } | null;
   names: Record<string, string>;
+  /** 지방선거 선거구일 때만: 측정 지역 */
+  region?: { id: string; name: string; level: 'sido' | 'sigungu' | 'district'; sido: string };
+}
+
+/** 지방선거 = 한 업종의 지역별 측정 질문 묶음 */
+export interface Local {
+  key: string;
+  name: string;
+  nickname: string;
+  districts: string[];
 }
 
 /** 광역 = GenRank.com 카테고리. ranking은 GenRank.com 공식 순위 그대로 */
@@ -69,5 +79,6 @@ export interface Broadcast {
     notice: { version: string; date: string; summary: string } | null;
   };
   provinces: Province[];
+  locals?: Local[];
   districts: District[];
 }
