@@ -70,7 +70,7 @@ jobs:
           git add public/data
           git diff --cached --quiet || (git commit -m "data: $(jq -r .latest public/data/index.json) 주 개표 자료 · 개표율 $(jq -r '.run.completed' public/data/live.json)/$(jq -r '.run.total' public/data/live.json)" && git push)
       - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
