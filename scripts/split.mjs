@@ -32,6 +32,17 @@ function profilesOf(broadcast) {
   return out;
 }
 
+// 외부에서 온 출처 주소는 http·https만 남긴다
+const safeUrl = (url) => {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : null;
+  } catch {
+    return null;
+  }
+};
+const MAX_TEXT = 20000;
+
 /** 순수 함수: 가벼운 broadcast 와 선거구별 상세를 만든다 (파일은 쓰지 않음) */
 export function lighten(broadcast) {
   const details = [];
@@ -45,7 +56,10 @@ export function lighten(broadcast) {
       return short.get(id);
     };
     const stations = d.stations.map(({ text, citations, ballot, ...st }) => {
-      detail.stations[st.model] = { text: text ?? '', citations: citations ?? [] };
+      detail.stations[st.model] = {
+        text: String(text ?? '').slice(0, MAX_TEXT),
+        citations: (citations ?? []).map((c) => ({ ...c, url: safeUrl(c.url) })),
+      };
       return { ...st, ballot: ballot.map((c) => ({ id: sid(c.id), rank: c.rank })), cites: (citations ?? []).length };
     });
     const previous = d.previous && {

@@ -5,13 +5,14 @@ import { defineConfig, type Plugin } from 'vite';
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
-  "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
-  "font-src 'self' https://cdn.jsdelivr.net",
+  "style-src 'self'",
+  "font-src 'self'",
   "img-src 'self' data: blob:",
   "connect-src 'self'",
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",
+  'upgrade-insecure-requests',
 ].join('; ');
 
 const csp = (): Plugin => ({

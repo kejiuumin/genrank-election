@@ -23,5 +23,10 @@ dist-ssr
 *.sln
 *.sw?
 
+# 비밀 값은 절대 커밋하지 않는다
 .env
+.env.*
+!.env.example
+*.pem
+*.key
 data-cache/

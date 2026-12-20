@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useDialog } from '../useDialog';
+import { safeUrl } from '../safe';
 import { loadDetail, modelLabel, placeOf, stationLabel, timeKST } from '../data';
 import { callRace, firstPlace, seatsOf, tally, type Result } from '../election';
 import type { Broadcast, Citation, Station } from '../types';
@@ -258,9 +259,13 @@ function StationDrawer({ st, week, slug, names, onClose }: { st: Station; week: 
         <ul className="cites">
           {detail.citations.map((c) => (
             <li key={c.url}>
-              <a href={c.url} target="_blank" rel="noreferrer noopener">
-                {c.title || c.domain}
-              </a>
+              {safeUrl(c.url) ? (
+                <a href={safeUrl(c.url)} target="_blank" rel="noreferrer noopener nofollow">
+                  {c.title || c.domain}
+                </a>
+              ) : (
+                <span>{c.title || c.domain}</span>
+              )}
               <span>{c.domain}</span>
             </li>
           ))}

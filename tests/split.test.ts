@@ -27,7 +27,7 @@ describe('lighten', () => {
   it('답변 원문과 출처는 상세 파일로 떼어 낸다', () => {
     expect(d.stations[0].text).toBeUndefined();
     expect(d.stations[0].cites).toBe(1);
-    expect(details[0].stations.gpt).toEqual({ text: '답변', citations: [{ domain: 'blog.naver.com', type: 'portal' }] });
+    expect(details[0].stations.gpt).toEqual({ text: '답변', citations: [{ domain: 'blog.naver.com', type: 'portal', url: null }] });
   });
   it('UUID를 짧은 번호로 바꾸되 투표지·지난주·역대 기록이 같은 번호를 가리킨다', () => {
     const [a, b] = d.stations[0].ballot.map((c: { id: string }) => c.id);

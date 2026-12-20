@@ -39,7 +39,13 @@ for (const d of b.districts) {
     if ('text' in s) fail(`${at}: 답변 원문이 본 파일에 남음`);
   }
   for (const list of Object.values(d.previous?.ballots ?? {})) for (const c of list) if (!(c.id in d.names)) fail(`${at}: 지난주 후보 이름 없음`);
-  if (!existsSync(join(DATA, b.week, 'd', `${encodeURIComponent(d.slug)}.json`))) fail(`${at}: 상세 파일 없음`);
+  const detailFile = join(DATA, b.week, 'd', `${encodeURIComponent(d.slug)}.json`);
+  if (!existsSync(detailFile)) fail(`${at}: 상세 파일 없음`);
+  else {
+    const detail = JSON.parse(readFileSync(detailFile, 'utf8'));
+    for (const s of Object.values(detail.stations))
+      for (const c of s.citations) if (c.url && !/^https?:\/\//i.test(c.url)) fail(`${at}: http(s)가 아닌 출처 주소`);
+  }
 }
 for (const p of b.provinces) for (const s of p.districts) if (!slugs.has(s)) fail(`광역 ${p.key}: 없는 선거구 ${s}`);
 for (const l of b.locals ?? []) for (const s of l.districts) if (!slugs.has(s)) fail(`지방선거 ${l.key}: 없는 선거구 ${s}`);

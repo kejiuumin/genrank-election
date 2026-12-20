@@ -1,6 +1,7 @@
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { Candidate } from '../types';
+import { safeUrl } from '../safe';
 
 type Node = { type: string; value?: string; tagName?: string; properties?: Record<string, unknown>; children?: Node[] };
 
@@ -40,7 +41,20 @@ export function Answer({ text, ballot, names }: { text: string; ballot: Candidat
       <Markdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[highlight(ballot, names)]}
-        components={{ a: ({ href, children }) => <a href={href} target="_blank" rel="noreferrer noopener">{children}</a> }}
+        // 외부 답변이므로: HTML은 실행하지 않고(기본), 링크는 http(s)만, 이미지는 불러오지 않는다
+        urlTransform={(url) => safeUrl(url) ?? ''}
+        disallowedElements={['img']}
+        unwrapDisallowed
+        components={{
+          a: ({ href, children }) =>
+            safeUrl(href) ? (
+              <a href={safeUrl(href)} target="_blank" rel="noreferrer noopener nofollow">
+                {children}
+              </a>
+            ) : (
+              <span>{children}</span>
+            ),
+        }}
       >
         {md}
       </Markdown>
