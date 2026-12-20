@@ -3,6 +3,7 @@ import { modelLabel, stationLabel, timeKST } from '../data';
 import { callRace, firstPlace, seatsOf, tally, type Result } from '../election';
 import type { Broadcast, Station } from '../types';
 import { STATION_COLORS } from '../colors';
+import { Answer } from './Answer';
 
 const STEP_MS = 1900;
 
@@ -190,7 +191,10 @@ function StationDrawer({ st, names, onClose }: { st: Station; names: Record<stri
           {!st.citations.length && <li className="dim">출처 없이 답함</li>}
         </ul>
         <h3>답변 원문</h3>
-        <pre className="answer">{st.text}</pre>
+        <p className="legend-inline">
+          <mark className="m1">1위로 뽑은 후보</mark> <mark className="mx">투표지에 오른 후보</mark>
+        </p>
+        <Answer text={st.text} ballot={st.ballot} names={names} />
         <p className="dim">출처: GenRank.com</p>
       </aside>
     </div>
