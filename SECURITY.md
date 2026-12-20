@@ -14,5 +14,11 @@
 | 외부 링크를 통한 창 탈취 | 모든 외부 링크 `rel="noreferrer noopener nofollow"`, 리퍼러 정책 `strict-origin-when-cross-origin`. |
 | 개인정보 | 로그인·쿠키·분석 도구·입력 저장 없음. 검색어는 브라우저 안에서만 쓰고 어디에도 보내지 않는다. |
 
+## 저장소 설정
+- 비밀 값 스캔 + 키를 올리려 하면 push 차단
+- 취약점 비공개 신고
+- Dependabot 취약점 알림·보안 업데이트 PR
+- `main` 브랜치 보호: 강제 push·삭제 금지(관리자 포함)
+
 ## 한계
 GitHub Pages는 응답 헤더를 바꿀 수 없어 CSP를 `<meta>`로 넣는다. 그래서 `frame-ancestors`(다른 사이트가 iframe으로 감싸기 금지)는 적용되지 않는다. 이 사이트에는 로그인·입력 폼이 없어 클릭재킹 피해 여지는 작다.
