@@ -33,3 +33,16 @@ describe('개표 규칙', () => {
     expect(JSON.stringify(d)).toBe(before);
   });
 });
+
+describe('순위 점수제', () => {
+  it('2위·3위까지 점수로 더해 1위만 세는 규칙과 결과가 달라질 수 있다', () => {
+    // 현행: a(gpt 25) 승. 점수제: b는 모든 답에 1~2위로 올라 앞선다
+    expect(runRule(d, MODELS, 'points')[0].id).toBe('b');
+  });
+  it('답에 없는 후보는 점수를 받지 않는다', () => {
+    const x = district([st('gpt', 'a'), st('go', 'a>b')]);
+    const r = runRule(x, MODELS, 'points');
+    expect(r[0].id).toBe('a');
+    expect(r.find((s) => s.id === 'b')!.seats).toBeLessThan(r[0].seats);
+  });
+});

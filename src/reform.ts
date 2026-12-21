@@ -2,12 +2,18 @@
 import { byName, firstPlace, seatsOf, tally, type Standing } from './election';
 import type { District, Model } from './types';
 
-export type RuleKey = 'current' | 'equal' | 'proportional' | 'runoff' | 'majority';
+export type RuleKey = 'current' | 'equal' | 'proportional' | 'points' | 'runoff' | 'majority';
 
 export const RULES: { key: RuleKey; name: string; short: string; desc: string }[] = [
   { key: 'current', name: '현행 · 가중 승자독식', short: '현행', desc: '투표소마다 GenRank.com 가중치만큼 의석. 1위가 그 의석을 모두 가져갑니다.' },
   { key: 'equal', name: '1 AI 1표', short: '1AI 1표', desc: '가중치를 없애고 6개 투표소가 똑같이 1표씩. 1위를 가장 많이 받은 후보가 당선.' },
   { key: 'proportional', name: '순위 비례제', short: '비례제', desc: '투표소 의석을 1·2·3위에게 50·30·20%로 나눠 줍니다. 2·3위로 자주 꼽힌 후보가 유리.' },
+  {
+    key: 'points',
+    name: '순위 점수제',
+    short: '점수제',
+    desc: '1위만 보지 않고 답의 순위 전체를 셉니다. 1위 10점, 2위 9점 … 10위 1점에 투표소 의석을 곱해 더합니다. A가 다섯 AI에서 2위·한 AI에서 1위, B가 다섯 AI에서 1위·한 AI에서 6위면 현행으론 B 압승, 점수제론 동점입니다.',
+  },
   { key: 'runoff', name: '결선투표제', short: '결선', desc: '현행대로 개표해 과반이 없으면 1·2위 결선. 각 투표소는 두 후보 중 자기 답에서 더 높은 쪽에 의석을 줍니다.' },
   { key: 'majority', name: '과반 언급제', short: '언급제', desc: '순위는 보지 않고, 가장 많은 투표소의 답에 이름이 오른 후보가 당선 (같으면 현행 의석 순).' },
 ];
@@ -32,6 +38,15 @@ export function runRule(d: District, models: Model[], rule: RuleKey): Standing[]
         for (const id of ids) m.get(id)!.seats += ((seats[st.model] ?? 0) * share[i]) / ids.length;
       });
     }
+    return [...m.values()].sort(sortS);
+  }
+  if (rule === 'points') {
+    const m = new Map(base.map((s) => [s.id, { ...s, seats: 0 }]));
+    for (const st of ok(d))
+      for (const c of st.ballot) {
+        const s = m.get(c.id);
+        if (s) s.seats += ((seats[st.model] ?? 0) * Math.max(0, 11 - c.rank)) / 10;
+      }
     return [...m.values()].sort(sortS);
   }
   // runoff

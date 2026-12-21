@@ -4,7 +4,9 @@ import type { Result } from '../election';
 import { brandIndex, findBrands, stationScores, type Brand } from '../brands';
 import { groupOf } from '../sources';
 import { STATION_COLORS } from '../colors';
+import { josa } from '../josa';
 import type { Broadcast } from '../types';
+import Scope from './Scope';
 
 /** 브랜드 성적표: 우리 브랜드는 어느 AI에서 1위이고, 어디서 보이지 않나 */
 export default function BrandView({ b, results, name }: { b: Broadcast; results: Result[]; name?: string }) {
@@ -79,6 +81,7 @@ function BrandHome({ b, index }: { b: Broadcast; index: Map<string, Brand> }) {
       <p className="sub">
         브랜드 하나가 이번 주 질문 전체에서 AI 6곳에게 몇 위를 받았는지, 어느 AI의 답에는 아예 없는지, 1위로 꼽힐 때 AI가 무엇을 근거로 들었는지 모아 봅니다.
       </p>
+      <Scope b={b} />
       <BrandSearch index={index} />
       <h2 className="bh-title">여러 질문에 이름이 오른 브랜드</h2>
       <ul className="brand-list">
@@ -98,12 +101,6 @@ function BrandHome({ b, index }: { b: Broadcast; index: Map<string, Brand> }) {
   );
 }
 
-/** 받침에 맞는 조사 (영문·숫자로 끝나면 '을(를)') */
-function josa(word: string, withFinal: string, without: string) {
-  const c = word.trim().charCodeAt(word.trim().length - 1);
-  if (c < 0xac00 || c > 0xd7a3) return `${withFinal}(${without})`;
-  return (c - 0xac00) % 28 ? withFinal : without;
-}
 
 function rankCell(v: number | null | 'void' | undefined) {
   if (v === undefined || v === 'void') return <span className="rk void" title="이 AI는 답하지 않음">무효</span>;
@@ -129,6 +126,7 @@ function BrandReport({ b, brand }: { b: Broadcast; brand: Brand }) {
       <p className="kicker">브랜드 성적표 · {weekTitle(b.week)} · 출처: GenRank.com</p>
       <h1>{brand.name}</h1>
       <p className="sub">이번 주 AI 6곳에게 물은 질문 {brand.seats.length}개의 답에 이름이 올랐습니다.</p>
+      <Scope b={b} />
 
       <div className="scoreboard static">
         <div className="stat">

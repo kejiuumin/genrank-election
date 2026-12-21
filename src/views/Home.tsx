@@ -5,6 +5,7 @@ import type { Broadcast } from '../types';
 import { STATION_COLORS, inkOn } from '../colors';
 import { useState } from 'react';
 import Search from './Search';
+import Scope from './Scope';
 
 type Filter = 'all' | 'hold' | 'flip' | 'sweep';
 const FILTER_LABEL: Record<Filter, string> = { all: '전체', hold: '현역 재선', flip: '당선자 교체', sweep: '6곳 싹쓸이' };
@@ -48,6 +49,7 @@ export default function Home({ b, results, all }: { b: Broadcast; results: Resul
           질문 {results.length}개에 AI 6곳이 꼽은 1위는 질문당 평균 <b>{avgFirsts.toFixed(1)}명</b>. 1위가 3명 이상으로 갈린 질문 <b>{split3}개</b>, 6곳이 한 후보로
           모인 질문은 <b>{sweeps}개</b>뿐입니다.
         </p>
+        <Scope b={b} />
         <Search results={all} />
         {/* 점수판 = 개표 현황 필터. 숫자를 누르면 그 선거구만 본다 */}
         <div className="scoreboard" role="group" aria-label="개표 현황 골라 보기">

@@ -36,3 +36,15 @@ describe('같은 후보 합치기', () => {
     expect(mergeAliases(d)).toEqual([]);
   });
 });
+
+import { josa } from '../src/josa';
+describe('조사', () => {
+  it('받침과 영문·숫자 끝소리에 맞는 조사를 고른다', () => {
+    expect(josa('나랑드 사이다 제로', '을', '를')).toBe('를');
+    expect(josa('스타벅스', '을', '를')).toBe('를');
+    expect(josa('농심 신라면', '을', '를')).toBe('을');
+    expect(josa('BBQ', '을', '를')).toBe('를');
+    expect(josa('뉴발란스 530', '을', '를')).toBe('을');
+    expect(josa('포카칩 (어니언)', '을', '를')).toBe('을');
+  });
+});

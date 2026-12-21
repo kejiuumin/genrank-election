@@ -3,6 +3,7 @@ import { firstPlace, seatsOf, type Result } from '../election';
 import { STATION_COLORS } from '../colors';
 import type { Broadcast } from '../types';
 import { GROUPS } from '../sources';
+import Scope from './Scope';
 
 export default function AiView({ b, results }: { b: Broadcast; results: Result[] }) {
   const seats = seatsOf(b.models);
@@ -54,6 +55,7 @@ export default function AiView({ b, results }: { b: Broadcast; results: Result[]
       <p className="sub">
         이번 주 모든 선거구에서 각 AI가 누구를 1위로 꼽았고, 무엇을 근거로 댔는지 모았습니다. 출처 유형은 GenRank.com 분류를 7가지로 묶은 것입니다.
       </p>
+      <Scope b={b} />
 
       <div className="legend">
         {GROUPS.map((g) => (

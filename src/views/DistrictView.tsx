@@ -5,7 +5,10 @@ import { loadDetail, modelLabel, placeOf, stationLabel, timeKST } from '../data'
 import { byName, callRace, firstPlace, seatsOf, tally, type Result } from '../election';
 import type { Broadcast, Citation, Station } from '../types';
 import { STATION_COLORS } from '../colors';
+import { josa } from '../josa';
 const Answer = lazy(() => import('./Answer').then((m) => ({ default: m.Answer })));
+import { evidenceOf, type Evidence } from '../trust';
+import { runRule } from '../reform';
 import { canShareImage, drawCard, saveCard, shareCard } from '../card';
 
 const STEP_MS = 1900;
@@ -237,6 +240,8 @@ export default function DistrictView({ b, result }: { b: Broadcast; result: Resu
         </section>
       </div>
 
+      {done && <TrustPanel b={b} result={result} />}
+
       {preview && (
         <CardModal
           url={preview.url}
@@ -342,3 +347,120 @@ function CardModal({ url, alt, onSave, onShare, onClose }: { url: string; alt: s
     </div>
   );
 }
+
+/** 이 결과, 얼마나 믿을까: 합의 · 순위 전체 · 근거 · 최신성을 한 점수로 합치지 않고 따로 */
+function TrustPanel({ b, result }: { b: Broadcast; result: Result }) {
+  const d = result.district;
+  const w = result.winner;
+  const [ev, setEv] = useState<Evidence | 'loading' | 'error'>('loading');
+  useEffect(() => {
+    let alive = true;
+    loadDetail(d.week, d.slug).then(
+      (x) => alive && setEv(evidenceOf(result, x)),
+      () => alive && setEv('error'),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [d.week, d.slug, result]);
+  if (!w) return null;
+  const valid = d.stations.filter((s) => s.status === 'ok' && s.ballot.length);
+  const backers = valid.filter((s) => firstPlace(s.ballot).includes(w.id));
+  const points = runRule(d, b.models, 'points')[0];
+  const sameByPoints = points?.id === w.id;
+  const times = valid.map((s) => s.measuredAt).filter(Boolean).sort();
+  const total = typeof ev === 'object' ? ev.groups.reduce((s, g) => s + g.n, 0) : 0;
+
+  return (
+    <section className="panel trust" aria-labelledby="trust-h">
+      <h2 id="trust-h">이 결과, 얼마나 믿을까?</h2>
+      <p className="sub">
+        AI 여럿이 같은 답을 냈다고 그 답이 정답인 것은 아닙니다. 그래서 아래 네 가지를 <b>하나의 점수로 합치지 않고</b> 따로 보여 드립니다.
+      </p>
+      <dl className="trust-grid">
+        <div>
+          <dt>AI 합의</dt>
+          <dd>
+            <b>
+              {valid.length}곳 중 {backers.length}곳
+            </b>
+            <small>
+              AI가 {w.name}
+              {josa(w.name, '을', '를')} 1위로 꼽았습니다. 답에 이름을 올린 AI는 {w.mentions}곳입니다.
+            </small>
+          </dd>
+        </div>
+        <div>
+          <dt>순위 전체로 세면</dt>
+          <dd>
+            <b className={sameByPoints ? '' : 'diff'}>{sameByPoints ? '같은 1위' : `${points?.name ?? '–'}`}</b>
+            <small>
+              {sameByPoints
+                ? '2위·3위까지 점수로 더해도(순위 점수제) 1위가 같습니다.'
+                : `1위만 세면 ${w.name}, 2위·3위까지 점수로 더하면(순위 점수제) ${points?.name}이(가) 앞섭니다. 1위만 세는 규칙이 결과를 바꾼 선거구입니다.`}{' '}
+              <a href="#/reform">규칙 비교 ›</a>
+            </small>
+          </dd>
+        </div>
+        <div>
+          <dt>근거가 서로 다른가</dt>
+          <dd>
+            {ev === 'loading' && <small>답변 원문의 출처를 모으는 중…</small>}
+            {ev === 'error' && <small>답변 원문을 불러오지 못했습니다.</small>}
+            {typeof ev === 'object' && (
+              <>
+                <b>
+                  사이트 {ev.domains}곳{ev.backers.length >= 2 ? ` · 겹침 ${ev.shared.length}곳` : ''}
+                </b>
+                <small>
+                  {ev.backers.length >= 2
+                    ? ev.shared.length
+                      ? `1위로 꼽은 AI ${ev.backers.length}곳 중 2곳 이상이 같은 사이트(${ev.shared
+                          .slice(0, 3)
+                          .map((s) => s.domain)
+                          .join(', ')}${ev.shared.length > 3 ? ' 등' : ''})를 참고했습니다. 같은 자료를 보고 낸 같은 답은 서로 독립적인 확인이 아닙니다.`
+                      : `1위로 꼽은 AI ${ev.backers.length}곳이 서로 다른 사이트를 참고했습니다. 각자 다른 근거로 같은 답에 이르렀습니다.`
+                    : 'AI 한 곳만 1위로 꼽아 근거를 서로 비교할 수 없습니다.'}
+                  {ev.noCite.length > 0 && ` ${ev.noCite.map(stationLabel).join(' · ')}는 출처 없이 답했습니다.`}
+                </small>
+                {total > 0 && (
+                  <span className="mix" role="img" aria-label={ev.groups.map((g) => `${g.label} ${g.n}곳`).join(', ')}>
+                    {ev.groups.map((g) => (
+                      <i key={g.label} style={{ flex: g.n, background: g.color }} title={`${g.label} ${g.n}곳`} />
+                    ))}
+                  </span>
+                )}
+                {total > 0 && (
+                  <small className="mix-legend">
+                    {ev.groups.map((g) => (
+                      <span key={g.label}>
+                        <i style={{ background: g.color }} />
+                        {g.label} {g.n}
+                      </span>
+                    ))}
+                  </small>
+                )}
+              </>
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt>얼마나 최근인가</dt>
+          <dd>
+            <b>답: {times.length ? kstDay(times[0]) : '–'} 측정</b>
+            <small>
+              AI의 답은 이번 주 GenRank.com이 받은 것입니다. 다만 AI가 인용한 글이 언제 쓰였는지는 GenRank.com 자료에 없어 판단하지 않습니다(주소에 날짜가 적힌 출처는
+              1% 남짓입니다).
+            </small>
+          </dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
+/** ISO 시각 → 한국 날짜 'M/D' */
+const kstDay = (iso: string) => {
+  const k = new Date(new Date(iso).getTime() + 9 * 3600_000);
+  return `${k.getUTCMonth() + 1}/${k.getUTCDate()}`;
+};
