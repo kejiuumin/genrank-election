@@ -42,3 +42,9 @@ test('TC-F26 광역 순위의 브랜드 이름에서 성적표로 간다', async
   await page.locator('.o-name a').first().click();
   await expect(page.locator('.brandview h1')).toBeVisible();
 });
+
+test('TC-F27 1위로 꼽힌 적 없는 브랜드는 가장 강한 투표소를 지어내지 않는다', async ({ page }) => {
+  const zero = [...IDX.values()].find((x) => stationScores(x, B.models).every((s) => s.firsts === 0) && x.seats.length >= 2)!;
+  await page.goto(`./#/b/${encodeURIComponent(zero.name)}`);
+  await expect(page.locator('.stat').nth(3)).toContainText('없음');
+});

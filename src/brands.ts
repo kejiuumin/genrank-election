@@ -1,5 +1,5 @@
 // 브랜드 성적표: 한 브랜드가 여러 질문(선거구)에서 AI(투표소)마다 몇 위를 받았는지 모은다
-import { base } from './aliases';
+import { base, KEEP_APART } from './aliases';
 import { firstPlace, type Result } from './election';
 import type { Model } from './types';
 
@@ -32,7 +32,8 @@ export interface StationScore {
   avgRank: number | null;
 }
 
-export const brandKey = base;
+/** 브랜드 묶음 열쇠: 맛·종류가 다른 상품(KEEP_APART)은 괄호까지 포함해 따로 둔다 */
+export const brandKey = (name: string) => (KEEP_APART.has(name) ? name.toLowerCase().replace(/\s/g, '') : base(name));
 
 /** 모든 선거구에서 브랜드 목록을 만든다 (선거구마다 후보 번호가 달라 이름으로 맞춘다) */
 export function brandIndex(results: Result[]): Map<string, Brand> {

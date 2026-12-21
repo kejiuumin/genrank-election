@@ -10,7 +10,7 @@ import type { Broadcast, Candidate, District } from './types';
  * - 둘 다 괄호가 붙은 "웰치스 제로 (샤인머스캣)" / "(포도)"는 다른 상품일 수 있어 합치지 않는다
  * - 맛·종류가 다른 상품으로 확인된 이름은 KEEP_APART로 따로 둔다
  */
-const KEEP_APART = new Set(['포카칩 (어니언)']);
+export const KEEP_APART = new Set(['포카칩 (어니언)']);
 
 const hasParen = (name: string) => /[(（]/.test(name);
 export const base = (name: string) =>

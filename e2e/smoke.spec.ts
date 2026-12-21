@@ -10,6 +10,7 @@ const pages = [
   ['개혁 시뮬레이터', './#/reform'],
   ['투표소 성향', './#/ai'],
   ['선거법', './#/law'],
+  ['브랜드 성적표', './#/b'],
 ] as const;
 
 for (const [name, url] of pages) {

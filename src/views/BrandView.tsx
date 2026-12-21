@@ -16,6 +16,9 @@ export default function BrandView({ b, results, name }: { b: Broadcast; results:
       <div className="state">
         <div>
           <p>이번 주 측정한 질문에 「{name}」이(가) 오른 답이 없습니다.</p>
+          <p className="dim">
+            출처: GenRank.com · {b.week} 주 측정
+          </p>
           <a href="#/b" className="btn">
             다른 브랜드 찾기
           </a>
@@ -113,7 +116,7 @@ function BrandReport({ b, brand }: { b: Broadcast; brand: Brand }) {
   const wins = brand.seats.filter((s) => s.place === 1).length;
   const firstsAll = scores.reduce((s, x) => s + x.firsts, 0);
   const validAll = scores.reduce((s, x) => s + x.valid, 0);
-  const strong = [...scores].filter((s) => s.valid).sort((a, c) => c.firsts / c.valid - a.firsts / a.valid || c.firsts - a.firsts)[0];
+  const strong = [...scores].filter((s) => s.firsts > 0).sort((a, c) => c.firsts / c.valid - a.firsts / a.valid || c.firsts - a.firsts)[0];
   const worst = Math.max(0, ...scores.filter((s) => s.valid).map((s) => s.missing / s.valid));
   const blinds = worst > 0 ? scores.filter((s) => s.valid && s.missing / s.valid === worst) : [];
   const colorOf = (id: string) => STATION_COLORS[Math.max(0, b.models.findIndex((m) => m.id === id)) % STATION_COLORS.length];
@@ -144,14 +147,14 @@ function BrandReport({ b, brand }: { b: Broadcast; brand: Brand }) {
           <span>AI 답에서 1위</span>
         </div>
         <div className="stat">
-          <b className="small">{strong ? stationLabel(strong.model.id) : '–'}</b>
-          <span>가장 강한 투표소</span>
+          <b className="small">{strong ? stationLabel(strong.model.id) : '없음'}</b>
+          <span>{strong ? '1위로 가장 자주 꼽은 투표소' : '1위로 꼽은 투표소'}</span>
         </div>
       </div>
 
       {(strong || blinds.length > 0) && (
         <div className="finding">
-          {strong && strong.firsts > 0 && (
+          {strong && (
             <p>
               <b>{stationLabel(strong.model.id)}</b>는 {strong.valid}개 질문 중 <b>{strong.firsts}개</b>에서 {brand.name}
               {josa(brand.name, '을', '를')} 1위로 꼽았습니다.
@@ -292,7 +295,7 @@ function Sources({ b, brand }: { b: Broadcast; brand: Brand }) {
       {state === 'error' && <p className="dim">답변 원문을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>}
       {typeof state === 'object' && (
         <>
-          <p className="sub">이 브랜드를 3위 안에 꼽은 AI 답 {state.answers}개가 인용한 곳입니다. 여기에 브랜드 정보가 잘 올라 있어야 AI 추천에 잡힙니다.</p>
+          <p className="sub">이 브랜드를 3위 안에 꼽은 AI 답 {state.answers}개가 참고한 사이트입니다{brand.seats.length > 20 ? ' (이름이 오른 질문 중 앞 20개 기준)' : ''}. AI가 이 브랜드를 추천할 때 어디를 보고 있는지 알 수 있습니다.</p>
           {state.domains.length ? (
             <ol className="domains big">
               {state.domains.map((x) => (
