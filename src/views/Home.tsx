@@ -1,6 +1,6 @@
 import { modelLabel, weekTitle } from '../data';
 import type { Result } from '../election';
-import { seatsOf } from '../election';
+import { firstPlace, seatsOf } from '../election';
 import type { Broadcast } from '../types';
 import { STATION_COLORS, inkOn } from '../colors';
 import { useState } from 'react';
@@ -16,6 +16,10 @@ export default function Home({ b, results, all }: { b: Broadcast; results: Resul
   const flips = results.filter((r) => r.kind === 'flip').length;
   const holds = results.filter((r) => r.kind === 'hold').length;
   const sweeps = results.filter((r) => r.unanimous).length;
+  // AI 6곳의 1위가 얼마나 갈렸나 (README의 문제 제기 숫자를 화면에서도 같은 계산으로)
+  const firstsPer = results.map((r) => new Set(r.district.stations.filter((s) => s.status === 'ok' && s.ballot.length).flatMap((s) => firstPlace(s.ballot))).size);
+  const avgFirsts = firstsPer.reduce((a, c) => a + c, 0) / Math.max(1, firstsPer.length);
+  const split3 = firstsPer.filter((n) => n >= 3).length;
   const [filter, setFilter] = useState<Filter>('all');
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const expand = (key: string) => setExpanded((s) => new Set(s).add(key));
@@ -35,6 +39,10 @@ export default function Home({ b, results, all }: { b: Broadcast; results: Resul
           <br />
           <span>투표소마다 당선자가 달랐다</span>
         </h1>
+        <p className="hero-fact">
+          질문 {results.length}개에 AI 6곳이 꼽은 1위는 질문당 평균 <b>{avgFirsts.toFixed(1)}명</b>. 1위가 3명 이상으로 갈린 질문 <b>{split3}개</b>, 6곳이 한 후보로
+          모인 질문은 <b>{sweeps}개</b>뿐입니다.
+        </p>
         <Search results={all} />
         {/* 점수판 = 개표 현황 필터. 숫자를 누르면 그 선거구만 본다 */}
         <div className="scoreboard" role="group" aria-label="개표 현황 골라 보기">

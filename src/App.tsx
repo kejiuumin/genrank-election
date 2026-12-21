@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { loadBroadcast, timeKST, weekTitle } from './data';
+import { chosenWeek, loadBroadcast, loadWeeks, timeKST, weekTitle } from './data';
 import { resultOf } from './election';
 import { headlines } from './news';
 import type { Broadcast } from './types';
@@ -36,9 +36,12 @@ export default function App() {
   const route = useHash();
   const live = useLive();
 
-  const fetchData = useCallback(() => loadBroadcast().then(setData, (e: Error) => setError(e.message)), []);
+  const pinned = chosenWeek();
+  const [weeks, setWeeks] = useState<{ latest: string; weeks: string[] } | null>(null);
+  const fetchData = useCallback(() => loadBroadcast(pinned).then(setData, (e: Error) => setError(e.message)), [pinned]);
   useEffect(() => {
     fetchData();
+    loadWeeks().then(setWeeks, () => undefined);
   }, [fetchData]);
   const load = () => {
     setError(null);
@@ -109,6 +112,11 @@ export default function App() {
           <span className="dim">측정 {timeKST(data.run.startedAt)}~{timeKST(data.run.completedAt)} · 질문 {data.run.questions.toLocaleString()}개</span>
         </div>
       </header>
+      {pinned && weeks && pinned !== weeks.latest && (
+        <p className="pinned" role="status">
+          지난 방송 <b>{weekTitle(data.week)}</b>을 보는 중입니다. <a href="./#/">최신 방송 보기 ›</a>
+        </p>
+      )}
       {(route[0] === '' || phase.kind !== 'idle') && <LiveBanner phase={phase} />}
       <main id="main" tabIndex={-1}>
         <ErrorBoundary key={route.join('/')}>
@@ -124,6 +132,17 @@ export default function App() {
           이 방송은 GenRank.com이 매주 AI 6개에게 같은 질문을 던져 받은 답을 선거처럼 다시 보여 줍니다. 선거구 당선자는 이 방송의 개표 규칙으로 정한 것이고,
           광역 순위만 GenRank.com 공식 순위입니다. AI가 추천한 순위일 뿐 맛·품질·판매 순위가 아닙니다.
         </p>
+        {weeks && weeks.weeks.length > 0 && (
+          <nav className="weeks" aria-label="방송한 주">
+            <span>방송한 주</span>
+            {weeks.weeks.map((w) => (
+              <a key={w} href={w === weeks.latest ? './#/' : `./?week=${w}#/`} aria-current={w === data.week ? 'true' : undefined}>
+                {weekTitle(w).replace(/^\d{4}년 /, '')}
+                {w === weeks.latest ? ' (최신)' : ''}
+              </a>
+            ))}
+          </nav>
+        )}
       </footer>
     </div>
   );

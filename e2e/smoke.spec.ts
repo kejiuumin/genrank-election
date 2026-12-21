@@ -36,3 +36,10 @@ test('없는 선거구 주소는 안내를 보여 준다', async ({ page }) => {
   await page.goto('./#/d/없는-선거구');
   await expect(page.getByText('없는 선거구입니다')).toBeVisible();
 });
+
+test('TC-F19 주소의 ?week=로 그 주 방송을 고정해 보고, 홈에 1위 갈림 숫자를 보여 준다', async ({ page }) => {
+  await page.goto(`./?week=${B.week}#/`);
+  await expect(page.locator('.footer')).toContainText(`측정 주 ${B.week}`);
+  await expect(page.locator('.hero-fact')).toContainText(`질문 ${NATIONAL.length}개`);
+  await expect(page.locator('.weeks a[aria-current]')).toHaveCount(1);
+});

@@ -85,7 +85,7 @@ export default function AiView({ b, results }: { b: Broadcast; results: Result[]
             </p>
             <dl>
               <div>
-                <dt>민심 적중률</dt>
+                <dt>당선 적중률</dt>
                 <dd>
                   {c.hitPct.toFixed(0)}%
                   <small>이 AI의 1위가 당선된 비율</small>

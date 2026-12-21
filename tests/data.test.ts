@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadBroadcast } from '../src/data';
+import { chosenWeek, loadBroadcast } from '../src/data';
 import { cardSummary } from '../src/card';
 
 const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
@@ -31,4 +31,12 @@ describe('loadBroadcast', () => {
 describe('cardSummary', () => {
   it('공동 1위도 후보 하나하나로 센다', () => expect(cardSummary(6, 5, false)).toBe('같은 질문, AI 6곳이 1위로 꼽은 후보만 5명'));
   it('싹쓸이', () => expect(cardSummary(6, 1, true)).toBe('AI 6곳이 모두 같은 후보를 1위로 골랐다'));
+});
+
+describe('chosenWeek', () => {
+  it('?week=YYYY-MM-DD만 받는다', () => {
+    expect(chosenWeek('?week=2026-12-20')).toBe('2026-12-20');
+    expect(chosenWeek('?week=../../etc')).toBeUndefined();
+    expect(chosenWeek('')).toBeUndefined();
+  });
 });

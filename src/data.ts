@@ -21,6 +21,18 @@ async function getJSON<T>(url: string, tries = 3): Promise<T> {
   throw last instanceof Error ? last : new Error(String(last));
 }
 
+/** 주소의 ?week=2026-12-20 으로 지난 방송을 고정해 볼 수 있다 (README 숫자와 같은 주 확인용) */
+export function chosenWeek(search = location.search): string | undefined {
+  const w = new URLSearchParams(search).get('week');
+  return w && /^\d{4}-\d{2}-\d{2}$/.test(w) ? w : undefined;
+}
+
+/** 방송한 주 목록 (최신 먼저) */
+export async function loadWeeks(): Promise<{ latest: string; weeks: string[] }> {
+  const index = await getJSON<{ latest: string; weeks: string[] }>(BASE + 'index.json');
+  return { latest: index.latest, weeks: [...index.weeks].sort().reverse() };
+}
+
 /** 최신 주 자료가 깨졌거나 없으면 그 전 주 자료로 방송한다 */
 export async function loadBroadcast(week?: string): Promise<Broadcast> {
   const index = await getJSON<{ latest: string; weeks: string[] }>(BASE + 'index.json');

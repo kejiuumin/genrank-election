@@ -69,6 +69,14 @@ main:focus { outline: none; }
 .hero { padding: 42px 0 26px; }
 .hero h1 { font-size: clamp(1.7rem, 4.2vw, 2.9rem); font-weight: 900; }
 .hero h1 span { color: var(--gold); }
+.hero-fact { color: var(--dim); font-size: 1.02rem; margin: 14px 0 0; max-width: 760px; }
+.hero-fact b { color: var(--text); }
+.pinned { background: #231d08; border: 1px solid var(--gold); border-radius: 12px; padding: 10px 16px; margin: 14px 0 0; }
+.pinned a { color: var(--gold); font-weight: 800; margin-left: 6px; }
+.weeks { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 8px 0 0; }
+.weeks span { color: var(--dim); }
+.weeks a { text-decoration: underline; text-underline-offset: 3px; }
+.weeks a[aria-current] { color: var(--gold); font-weight: 800; text-decoration: none; }
 .scoreboard { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 24px; }
 .stat { font: inherit; color: inherit; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; cursor: pointer; transition: border-color .15s, background .15s, transform .15s; }
 .stat:hover { border-color: var(--dim); transform: translateY(-2px); }
