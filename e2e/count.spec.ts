@@ -77,3 +77,12 @@ test('TC-F08 링크 복사', async ({ page, context }) => {
   await expect(page.locator('.toast')).toHaveText('선거구 링크를 복사했어요');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(`#/d/${d.slug}`);
 });
+
+test('TC-F17 개표 전엔 결과를 숨긴 출마 후보 등록부, 개표 중엔 방금 개표 자막', async ({ page }) => {
+  await gotoDistrict(page);
+  const names = await page.locator('.bars .cand').allTextContents();
+  expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'ko')));
+  await expect(page.locator('.bars .seats').first()).toHaveText('0석');
+  await page.getByRole('button', { name: '▶ 개표 시작' }).click();
+  await expect(page.locator('.caption')).toContainText('방금 개표');
+});

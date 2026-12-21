@@ -52,3 +52,26 @@ test('TC-F14 광역: GenRank.com 공식 순위를 그대로 보여 준다', asyn
   await page.goto(`./#/p/${p.key}`);
   await expect(page.locator('.official li').first().locator('.o-name')).toContainText(p.ranking[0].name);
 });
+
+test('TC-F15 점수판 숫자를 누르면 그 선거구만 보고, 다시 누르면 전체로', async ({ page }) => {
+  const flips = NATIONAL.filter((r) => r.kind === 'flip').length;
+  await page.goto('./#/');
+  const stat = page.locator('.hero .stat', { hasText: '당선자 교체' });
+  await stat.click();
+  await expect(stat).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#board .tile')).toHaveCount(flips);
+  await expect(page.locator('#board .tile:not(.flip)')).toHaveCount(0);
+  await expect(page.locator('.board-count')).toHaveText(`당선자 교체 ${flips}곳만 보는 중`);
+  await stat.click();
+  await expect(page.locator('.chip.all')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('TC-F16 광역마다 6곳만 먼저 보이고 더 보기로 펼친다', async ({ page }) => {
+  const p = B.provinces.find((x) => x.districts.length > 6);
+  test.skip(!p, '6곳 넘는 광역 없음');
+  await page.goto('./#/');
+  const sec = page.locator('.province', { hasText: p!.nickname });
+  await expect(sec.locator('.tile')).toHaveCount(6);
+  await sec.getByRole('button', { name: /더 보기/ }).click();
+  await expect(sec.locator('.tile')).toHaveCount(p!.districts.length);
+});

@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react
 import { useDialog } from '../useDialog';
 import { safeUrl } from '../safe';
 import { loadDetail, modelLabel, placeOf, stationLabel, timeKST } from '../data';
-import { callRace, firstPlace, seatsOf, tally, type Result } from '../election';
+import { byName, callRace, firstPlace, seatsOf, tally, type Result } from '../election';
 import type { Broadcast, Citation, Station } from '../types';
 import { STATION_COLORS } from '../colors';
 const Answer = lazy(() => import('./Answer').then((m) => ({ default: m.Answer })));
@@ -50,7 +50,12 @@ export default function DistrictView({ b, result }: { b: Broadcast; result: Resu
   const call = callRace(standings, allSeats - countedSeats, done);
   const leader = standings[0];
   const exitPoll = result.incumbent;
-  const top = standings.slice(0, 6);
+  // 개표 전: 결과를 미리 알려 주지 않도록 출마 후보를 가나다순 0석으로 소개
+  const roster = useMemo(
+    () => tally(d.stations, seats, d.names).map((s) => ({ ...s, seats: 0, mentions: 0 })).sort((a, c) => byName(a.name, c.name)).slice(0, 6),
+    [d, seats],
+  );
+  const top = counted === 0 ? roster : standings.slice(0, 6);
   // 화면 낭독기용 개표 중계
   const lastSt = counted > 0 ? d.stations[counted - 1] : null;
   const announce = !lastSt
@@ -150,7 +155,18 @@ export default function DistrictView({ b, result }: { b: Broadcast; result: Resu
               )}
             </div>
           )}
-          {counted === 0 && <p className="waiting">투표함 도착 대기 중. 개표를 시작하세요.</p>}
+          {lastSt && !done && (
+            <p className="caption" key={counted} aria-hidden="true">
+              <span style={{ background: colorOf(lastSt.model) }} />
+              <em>방금 개표</em> {stationLabel(lastSt.model)} ·{' '}
+              <b>{lastSt.status === 'ok' && lastSt.ballot.length ? `1위 ${firstPlace(lastSt.ballot).map((id) => d.names[id] ?? id).join(' · ')}` : '무효'}</b>
+            </p>
+          )}
+          {counted === 0 && (
+            <p className="waiting">
+              <b>출마 후보 {roster.length}명</b> · 투표함 {total}개 도착 대기 중
+            </p>
+          )}
           <ol className="bars">
             {top.map((s, i) => (
               <li key={s.id} className={i === 0 && counted > 0 ? 'lead' : ''}>
@@ -161,7 +177,7 @@ export default function DistrictView({ b, result }: { b: Broadcast; result: Resu
                 <span className="seats">
                   <b>{s.seats % 1 ? s.seats.toFixed(1) : s.seats}</b>석
                 </span>
-                <span className="mentions">{s.mentions}곳 언급</span>
+                <span className="mentions">{counted === 0 ? '' : `${s.mentions}곳 언급`}</span>
               </li>
             ))}
           </ol>
@@ -202,10 +218,14 @@ export default function DistrictView({ b, result }: { b: Broadcast; result: Resu
                 <span className="st-time">{timeKST(st.measuredAt)}</span>
                 <span className="st-name">{stationLabel(st.model)}</span>
                 <span className="st-seats">{seats[st.model]}석</span>
-                <span className="st-result">
+                <span className="st-result" title={opened ? '답변 원문 보기' : undefined}>
                   {!opened ? '개표 대기' : st.status !== 'ok' || !st.ballot.length ? '무효 (답 없음)' : `1위 ${firsts.join(' · ')}`}
                 </span>
-                {opened && <span className="st-more">답변 원문 보기 ›</span>}
+                {opened && (
+                  <span className="st-more" aria-hidden="true">
+                    원문 ›
+                  </span>
+                )}
               </button>
             );
           })}

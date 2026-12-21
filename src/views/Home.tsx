@@ -3,13 +3,27 @@ import type { Result } from '../election';
 import { seatsOf } from '../election';
 import type { Broadcast } from '../types';
 import { STATION_COLORS, inkOn } from '../colors';
+import { useState } from 'react';
 import Search from './Search';
+
+type Filter = 'all' | 'hold' | 'flip' | 'sweep';
+const FILTER_LABEL: Record<Filter, string> = { all: '전체', hold: '현역 재선', flip: '당선자 교체', sweep: '6곳 싹쓸이' };
+const PREVIEW = 6; // 광역마다 먼저 보여 줄 선거구 수
+const pass = (r: Result, f: Filter) => f === 'all' || (f === 'sweep' ? r.unanimous : r.kind === f);
 
 export default function Home({ b, results, all }: { b: Broadcast; results: Result[]; all: Result[] }) {
   const seats = seatsOf(b.models);
   const flips = results.filter((r) => r.kind === 'flip').length;
   const holds = results.filter((r) => r.kind === 'hold').length;
   const sweeps = results.filter((r) => r.unanimous).length;
+  const [filter, setFilter] = useState<Filter>('all');
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const expand = (key: string) => setExpanded((s) => new Set(s).add(key));
+  const pick = (f: Filter) => {
+    setFilter((cur) => (cur === f ? 'all' : f));
+    document.getElementById('board')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const shown = results.filter((r) => pass(r, filter)).length;
   const close = [...results].filter((r) => r.standings.length > 1).sort((a, c) => a.margin - c.margin).slice(0, 3);
 
   return (
@@ -22,28 +36,38 @@ export default function Home({ b, results, all }: { b: Broadcast; results: Resul
           <span>투표소마다 당선자가 달랐다</span>
         </h1>
         <Search results={all} />
-        <div className="scoreboard">
-          <Stat n={results.length} label="선거구" />
-          <Stat n={holds} label="현역 재선" />
-          <Stat n={flips} label="당선자 교체" hot />
-          <Stat n={sweeps} label="6곳 싹쓸이" />
+        {/* 점수판 = 개표 현황 필터. 숫자를 누르면 그 선거구만 본다 */}
+        <div className="scoreboard" role="group" aria-label="개표 현황 골라 보기">
+          <Stat n={results.length} label="선거구 전체" on={filter === 'all'} onClick={() => pick('all')} />
+          <Stat n={holds} label="현역 재선" on={filter === 'hold'} onClick={() => pick('hold')} />
+          <Stat n={flips} label="당선자 교체" hot on={filter === 'flip'} onClick={() => pick('flip')} />
+          <Stat n={sweeps} label="6곳 싹쓸이" on={filter === 'sweep'} onClick={() => pick('sweep')} />
         </div>
       </section>
 
       <section className="panel">
         <h2>선거인단 100석</h2>
         <p className="sub">투표소(AI)마다 GenRank.com이 매긴 가중치만큼 의석이 있습니다. 투표소는 자기 답의 1위에게 의석을 몰아줍니다.</p>
-        <div className="seatbar">
+        <div className="seatbar" aria-hidden="true">
           {b.models.map((m, i) => {
             const bg = STATION_COLORS[i % STATION_COLORS.length];
             return (
-            <div key={m.id} style={{ flex: seats[m.id], background: bg, color: inkOn(bg) }}>
-              <b>{seats[m.id]}</b>
-              <span>{modelLabel(m.id, m.name)}</span>
-            </div>
+              <div key={m.id} style={{ flex: seats[m.id], background: bg, color: inkOn(bg) }}>
+                <b>{seats[m.id]}</b>
+                <span>{modelLabel(m.id, m.name)}</span>
+              </div>
             );
           })}
         </div>
+        {/* 좁은 화면에서는 막대 안 이름 대신 범례로 (막대 비율은 그대로 유지) */}
+        <ul className="seat-legend">
+          {b.models.map((m, i) => (
+            <li key={m.id}>
+              <i style={{ background: STATION_COLORS[i % STATION_COLORS.length] }} />
+              {modelLabel(m.id, m.name)} <b>{seats[m.id]}석</b>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="panel">
@@ -61,29 +85,55 @@ export default function Home({ b, results, all }: { b: Broadcast; results: Resul
         </div>
       </section>
 
-      <section className="panel">
-        <a href="#/ai" className="local-teaser ai-teaser">
-          <span className="kicker">투표소 성향 분석</span>
-          <b>어느 AI 말을 믿을까? 적중률·나 홀로 1위·출처 습관 비교 ›</b>
+      <section className="features" aria-label="더 볼거리">
+        <a href="#/ai" className="feature ai">
+          <span className="f-kicker">투표소 성향 분석</span>
+          <b>어느 AI 말을 믿을까?</b>
+          <span className="f-desc">적중률 · 나 홀로 1위 · 출처 습관 비교</span>
+          <span className="f-go">보기 ›</span>
         </a>
-        <a href="#/reform" className="local-teaser reform-teaser">
-          <span className="kicker">선거제도 개혁 시뮬레이터</span>
-          <b>가중치를 없애고 1 AI 1표로 하면? 투표지는 그대로, 규칙만 바꿔 다시 개표 ›</b>
+        <a href="#/reform" className="feature reform">
+          <span className="f-kicker">선거제도 개혁 시뮬레이터</span>
+          <b>1 AI 1표로 바꾸면?</b>
+          <span className="f-desc">투표지는 그대로, 규칙만 바꿔 다시 개표</span>
+          <span className="f-go">보기 ›</span>
         </a>
         {b.locals?.map((l) => (
-          <a key={l.key} href={`#/local/${l.key}`} className="local-teaser">
-            <span className="kicker">지방선거 동시 개표</span>
-            <b>{l.nickname}: “OO 카페 추천해 줘” {l.districts.length}개 지역 지도 ›</b>
+          <a key={l.key} href={`#/local/${l.key}`} className="feature local">
+            <span className="f-kicker">지방선거 동시 개표</span>
+            <b>{l.nickname}</b>
+            <span className="f-desc">“OO 카페 추천해 줘” {l.districts.length}개 지역 지도</span>
+            <span className="f-go">보기 ›</span>
           </a>
         ))}
-        <h2>선거구 개표 현황</h2>
+      </section>
+
+      <section className="panel" id="board">
+        <div className="board-head">
+          <h2>선거구 개표 현황</h2>
+          <div className="chips" role="group" aria-label="개표 현황 골라 보기">
+            {(Object.keys(FILTER_LABEL) as Filter[]).map((f) => (
+              <button key={f} className={`chip ${f}`} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+                {FILTER_LABEL[f]}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="board-count" aria-live="polite">
+          {filter === 'all' ? `선거구 ${shown}곳` : `${FILTER_LABEL[filter]} ${shown}곳만 보는 중`}
+        </p>
         <div className="legend">
           <span className="lg hold">현역 재선</span>
           <span className="lg flip">당선자 교체</span>
           <span className="lg new">첫 개표</span>
           <span className="lg sweep">6곳 싹쓸이</span>
         </div>
-        {b.provinces.map((p) => (
+        {b.provinces.map((p) => {
+          const rs = p.districts.map((slug) => results.find((x) => x.district.slug === slug)).filter((r): r is Result => !!r && pass(r, filter));
+          if (!rs.length) return null;
+          const folded = filter === 'all' && !expanded.has(p.key) && rs.length > PREVIEW;
+          const visible = folded ? rs.slice(0, PREVIEW) : rs;
+          return (
           <div key={p.key} className="province">
             <a href={`#/p/${p.key}`} className="province-head" style={{ borderColor: p.color }}>
               <b>{p.nickname}</b>
@@ -91,9 +141,8 @@ export default function Home({ b, results, all }: { b: Broadcast; results: Resul
               <em>광역 1위 {p.ranking[0]?.name} ›</em>
             </a>
             <div className="tiles">
-              {p.districts.map((slug) => {
-                const r = results.find((x) => x.district.slug === slug);
-                if (!r) return null;
+              {visible.map((r) => {
+                const slug = r.district.slug;
                 return (
                   <a key={slug} href={`#/d/${slug}`} className={`tile ${r.kind} ${r.unanimous ? 'sweep' : ''}`}>
                     <span className="sr-only">{r.kind === 'flip' ? '당선자 교체. ' : r.kind === 'hold' ? '현역 재선. ' : '첫 개표. '}{r.unanimous ? '6곳 싹쓸이. ' : ''}</span>
@@ -105,18 +154,26 @@ export default function Home({ b, results, all }: { b: Broadcast; results: Resul
                 );
               })}
             </div>
+            {folded && (
+              <button className="more" onClick={() => expand(p.key)} aria-label={`${p.nickname} 선거구 ${rs.length - PREVIEW}곳 더 보기`}>
+                {rs.length - PREVIEW}곳 더 보기 ▾
+              </button>
+            )}
           </div>
-        ))}
+          );
+        })}
       </section>
     </div>
   );
 }
 
-function Stat({ n, label, hot }: { n: number; label: string; hot?: boolean }) {
+function Stat({ n, label, hot, on, onClick }: { n: number; label: string; hot?: boolean; on: boolean; onClick: () => void }) {
   return (
-    <div className={`stat ${hot ? 'hot' : ''}`}>
+    <button className={`stat ${hot ? 'hot' : ''}`} aria-pressed={on} onClick={onClick}>
       <b>{n}</b>
-      <span>{label}</span>
-    </div>
+      <span>
+        {label} <em aria-hidden="true">›</em>
+      </span>
+    </button>
   );
 }
