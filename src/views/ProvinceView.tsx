@@ -25,7 +25,9 @@ export default function ProvinceView({ b, province: p, results }: { b: Broadcast
             <li key={r.id}>
               <span className="o-rank">{r.rank}</span>
               <span className="o-name">
-                {r.name}
+                <a href={`#/b/${encodeURIComponent(r.name)}`} title={`${r.name} 브랜드 성적표`}>
+                  {r.name}
+                </a>
                 {wins.get(r.name) ? <em>선거구 {wins.get(r.name)}곳 당선</em> : null}
               </span>
               <div className="bar">

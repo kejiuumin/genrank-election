@@ -6,7 +6,7 @@ import { B, SAMPLE, gotoDistrict, showResult } from './helpers';
 test.use({ reducedMotion: 'reduce' });
 
 // TC-N02 자동 접근성 검사(axe, WCAG 2.1 AA): 심각·치명 위반 0건
-for (const url of ['./#/', `./#/d/${SAMPLE.district.slug}`, `./#/local/${B.locals?.[0]?.key ?? ''}`, './#/reform', './#/ai']) {
+for (const url of ['./#/', `./#/d/${SAMPLE.district.slug}`, `./#/local/${B.locals?.[0]?.key ?? ''}`, './#/reform', './#/ai', './#/b', './#/b/BBQ']) {
   test(`axe 위반 없음: ${url}`, async ({ page }) => {
     await page.goto(url);
     await expect(page.locator('main h1, main .district-title').first()).toBeVisible();

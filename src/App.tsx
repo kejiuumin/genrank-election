@@ -13,6 +13,7 @@ const LawView = lazy(() => import('./views/LawView'));
 const LocalView = lazy(() => import('./views/LocalView'));
 const ReformView = lazy(() => import('./views/ReformView'));
 const AiView = lazy(() => import('./views/AiView'));
+const BrandView = lazy(() => import('./views/BrandView'));
 import Ticker from './views/Ticker';
 import LiveBanner from './views/LiveBanner';
 import { phaseOf, useLive } from './live';
@@ -82,6 +83,8 @@ export default function App() {
   } else if (route[0] === 'local') {
     const l = data.locals?.find((x) => x.key === route[1]) ?? data.locals?.[0];
     view = l ? <LocalView b={data} local={l} results={results} /> : <NotFound />;
+  } else if (route[0] === 'b') {
+    view = <BrandView key={route[1] ?? ''} b={data} results={results} name={route[1] || undefined} />;
   } else if (route[0] === 'ai') {
     view = <AiView b={data} results={results} />;
   } else if (route[0] === 'reform') {

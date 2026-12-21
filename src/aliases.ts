@@ -13,7 +13,7 @@ import type { Broadcast, Candidate, District } from './types';
 const KEEP_APART = new Set(['포카칩 (어니언)']);
 
 const hasParen = (name: string) => /[(（]/.test(name);
-const base = (name: string) =>
+export const base = (name: string) =>
   name
     .replace(/\s*[(（][^)）]*[)）]\s*/g, '')
     .toLowerCase()

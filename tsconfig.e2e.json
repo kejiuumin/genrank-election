@@ -12,5 +12,5 @@
     "strict": true,
     "noUnusedLocals": true
   },
-  "include": ["e2e", "playwright.config.ts", "vitest.config.ts"]
+  "include": ["e2e", "tests/brands.test.ts", "playwright.config.ts", "vitest.config.ts"]
 }

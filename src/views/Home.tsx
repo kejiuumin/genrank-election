@@ -111,6 +111,12 @@ export default function Home({ b, results, all }: { b: Broadcast; results: Resul
           <span className="f-desc">투표지는 그대로, 규칙만 바꿔 다시 개표</span>
           <span className="f-go">보기 ›</span>
         </a>
+        <a href="#/b" className="feature brand">
+          <span className="f-kicker">브랜드 성적표</span>
+          <b>우리 브랜드는 어느 AI에서 1위?</b>
+          <span className="f-desc">AI별 1위 · 언급 · 누락과 근거 출처</span>
+          <span className="f-go">보기 ›</span>
+        </a>
         {b.locals?.map((l) => (
           <a key={l.key} href={`#/local/${l.key}`} className="feature local">
             <span className="f-kicker">지방선거 동시 개표</span>
