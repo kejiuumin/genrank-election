@@ -69,6 +69,8 @@ main:focus { outline: none; }
 .hero { padding: 42px 0 26px; }
 .hero h1 { font-size: clamp(1.7rem, 4.2vw, 2.9rem); font-weight: 900; }
 .hero h1 span { color: var(--gold); }
+.kicker a { text-decoration: underline; text-underline-offset: 3px; }
+.footer b a { text-decoration: underline; text-underline-offset: 3px; }
 .hero-fact { color: var(--dim); font-size: 1.02rem; margin: 14px 0 0; max-width: 760px; }
 .hero-fact b { color: var(--text); }
 .pinned { background: #231d08; border: 1px solid var(--gold); border-radius: 12px; padding: 10px 16px; margin: 14px 0 0; }
@@ -178,6 +180,7 @@ main:focus { outline: none; }
 .seats { text-align: right; font-variant-numeric: tabular-nums; }
 .seats b { font-size: 1.2rem; }
 .mentions { color: var(--dim); font-size: .8rem; }
+.merged { color: var(--dim); font-size: .8rem; margin: 14px 0 0; }
 .rule { color: var(--dim); font-size: .8rem; margin: 18px 0 0; border-top: 1px solid var(--line); padding-top: 12px; }
 
 .stations { display: grid; gap: 6px; }
@@ -344,7 +347,7 @@ mark.mx { background: #4c7dff33; }
 .reign li.now { background: var(--hot); }
 .reign li.now span { color: #fff; }
 .reign li.same { outline: 1px solid var(--hot); }
-.tick.tag-장기집권 em { color: #8fb0ff; }
+.tick.tag-연속 em { color: #8fb0ff; }
 
 /* 검색 */
 .search { position: relative; margin-top: 22px; max-width: 640px; }
@@ -378,7 +381,7 @@ mark.mx { background: #4c7dff33; }
 .ticker-track > span { display: flex; }
 .tick { padding: 0 28px; font-size: .95rem; }
 .tick em { font-style: normal; font-weight: 900; margin-right: 8px; color: var(--gold); }
-.tick.tag-이변 em { color: var(--hot); }
+.tick.tag-교체 em { color: var(--hot); }
 @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
 .footer { color: var(--dim); font-size: .85rem; border-top: 1px solid var(--line); margin-top: 30px; padding-top: 16px; }

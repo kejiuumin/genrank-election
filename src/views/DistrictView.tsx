@@ -149,7 +149,7 @@ export default function DistrictView({ b, result }: { b: Broadcast; result: Resu
                     ? result.streak >= 3
                       ? `${result.streak}주 연속 당선 · ${result.streak}선`
                       : '현역 재선 성공'
-                    : `현역 ${result.incumbent.name} 꺾고 첫 당선`}
+                    : `지난주 ${result.incumbent.name}에서 교체`}
                   {result.unanimous ? ' · 투표소 6곳 싹쓸이' : ''}
                 </span>
               )}
@@ -197,6 +197,11 @@ export default function DistrictView({ b, result }: { b: Broadcast; result: Resu
                 ))}
               </ol>
             </div>
+          )}
+          {d.merged && (
+            <p className="merged">
+              같은 후보로 합쳐 셌습니다: {d.merged.map((m) => `${m.name} ← ${m.aliases.join(', ')}`).join(' · ')}
+            </p>
           )}
           <p className="rule">
             개표 규칙(이 방송 기준): 투표소는 자기 답의 1위에게 의석을 모두 줍니다. 공동 1위면 나눠 줍니다. 의석이 같으면 언급한 투표소가 많은 후보가 앞섭니다.

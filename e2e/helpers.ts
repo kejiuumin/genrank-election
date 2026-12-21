@@ -2,12 +2,13 @@ import { readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 import { resultOf } from '../src/election';
 import type { Broadcast } from '../src/types';
+import { prepare } from '../src/aliases';
 
 // 테스트는 실제 배포 자료(public/data)를 읽어 기대값을 계산한다. 주가 바뀌어도 그대로 돈다
 const index = JSON.parse(readFileSync('public/data/index.json', 'utf8')) as { latest: string; weeks: string[] };
 export const WEEK = index.latest;
 export const B = JSON.parse(readFileSync(`public/data/${WEEK}/broadcast.json`, 'utf8')) as Broadcast;
-for (const d of B.districts) for (const s of d.stations) for (const c of s.ballot) c.name = d.names[c.id] ?? c.id;
+prepare(B);
 export const RESULTS = B.districts.map((d) => resultOf(d, B.models, B.weekVersions));
 export const NATIONAL = RESULTS.filter((r) => !r.district.region);
 export const LOCAL = RESULTS.filter((r) => r.district.region);

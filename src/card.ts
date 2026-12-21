@@ -103,7 +103,7 @@ export async function drawCard(b: Broadcast, r: Result, seats: Record<string, nu
   ctx.fillStyle = '#fff';
   ctx.fillText(fit(ctx, w?.name ?? '당선자 없음', W - P * 2 - 260), P + 205, y + 74);
   const tag =
-    r.kind === 'hold' ? '현역 재선 성공' : r.kind === 'flip' ? `현역 ${r.incumbent?.name} 꺾고 첫 당선` : '첫 개표';
+    r.kind === 'hold' ? '현역 재선 성공' : r.kind === 'flip' ? `지난주 ${r.incumbent?.name}에서 교체` : '첫 개표';
   f(700, 28);
   ctx.fillText(fit(ctx, `${tag}${r.unanimous ? ' · 투표소 6곳 싹쓸이' : ''}  ·  ${num(w?.seats ?? 0)}석`, W - P * 2 - 60), P + 30, y + 122);
   y += 196;

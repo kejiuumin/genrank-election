@@ -1,9 +1,10 @@
-// 속보 자막: 전부 이번 주 데이터에서 계산한 사실만 쓴다
+// 속보 자막: 전부 이번 주 데이터에서 계산한 사실만 쓴다.
+// 선거 말(당선·교체)은 AI와 질문에만 쓰고, 브랜드를 깎아내리는 말(낙선·독식·꺾다)은 쓰지 않는다
 import type { Result } from './election';
 import type { Broadcast } from './types';
 
 export interface Headline {
-  tag: '속보' | '이변' | '싹쓸이' | '초접전' | '광역' | '공지' | '장기집권';
+  tag: '속보' | '교체' | '싹쓸이' | '초접전' | '광역' | '공지' | '연속';
   text: string;
   href?: string;
 }
@@ -23,13 +24,13 @@ export function headlines(b: Broadcast, results: Result[]): Headline[] {
     const q = `「${short(r.district.text)}」`;
     if (!r.winner) continue;
     if (r.kind === 'flip' && r.incumbent) {
-      out.push({ tag: '이변', text: `${q} ${r.winner.name} 당선, 현역 ${r.incumbent.name} 낙선`, href });
+      out.push({ tag: '교체', text: `${q} 1위 교체: ${r.incumbent.name} → ${r.winner.name}`, href });
     } else if (r.streak >= 4) {
-      out.push({ tag: '장기집권', text: `${q} ${r.winner.name}, ${r.streak}주 연속 당선 (${r.streak}선)`, href });
+      out.push({ tag: '연속', text: `${q} ${r.winner.name}, ${r.streak}주 연속 1위`, href });
     } else if (r.unanimous) {
-      out.push({ tag: '싹쓸이', text: `${q} ${r.winner.name}, 투표소 6곳 1위 독식`, href });
+      out.push({ tag: '싹쓸이', text: `${q} ${r.winner.name}, 투표소 6곳 모두 1위`, href });
     } else if (r.margin > 0 && r.margin <= 8) {
-      out.push({ tag: '초접전', text: `${q} ${r.winner.name}, ${r.standings[1]?.name}에 ${r.margin.toFixed(0)}석 차 신승`, href });
+      out.push({ tag: '초접전', text: `${q} ${r.winner.name}와 ${r.standings[1]?.name}, ${r.margin.toFixed(0)}석 차 접전`, href });
     }
   }
   if (b.methodology.next) {
@@ -39,6 +40,6 @@ export function headlines(b: Broadcast, results: Result[]): Headline[] {
       href: '#/law',
     });
   }
-  const order = { 광역: 0, 이변: 1, 장기집권: 2, 싹쓸이: 3, 초접전: 4, 속보: 5, 공지: 6 };
+  const order = { 광역: 0, 교체: 1, 연속: 2, 싹쓸이: 3, 초접전: 4, 속보: 5, 공지: 6 };
   return out.sort((a, b2) => order[a.tag] - order[b2.tag]);
 }

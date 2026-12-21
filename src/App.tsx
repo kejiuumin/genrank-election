@@ -126,7 +126,13 @@ export default function App() {
       <Ticker items={news} />
       <footer className="footer">
         <p>
-          <b>출처: GenRank.com</b> · 측정 주 {data.week} · 측정 방식 {data.methodology.current.version}
+          <b>
+            출처:{' '}
+            <a href="https://www.genrank.com" target="_blank" rel="noreferrer noopener">
+              GenRank.com
+            </a>
+          </b>{' '}
+          · 측정 주 {data.week} · 측정 방식 {data.methodology.current.version}
         </p>
         <p>
           이 방송은 GenRank.com이 매주 AI 6개에게 같은 질문을 던져 받은 답을 선거처럼 다시 보여 줍니다. 선거구 당선자는 이 방송의 개표 규칙으로 정한 것이고,

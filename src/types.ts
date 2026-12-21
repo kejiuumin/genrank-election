@@ -40,6 +40,8 @@ export interface District {
   stations: Station[];
   previous: { week: string; ballots: Record<string, { id: string; rank: number }[]> } | null;
   names: Record<string, string>;
+  /** 화면에서 같은 후보로 합친 이름들 (src/aliases.ts) */
+  merged?: { name: string; aliases: string[] }[];
   /** 지난 주들의 당선자(이 방송 규칙), 최근 주부터 */
   past?: { week: string; winner: string | null }[];
   /** 지방선거 선거구일 때만: 측정 지역 */

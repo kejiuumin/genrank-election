@@ -1,4 +1,5 @@
 import type { Broadcast, District, DistrictDetail } from './types';
+import { prepare } from './aliases';
 
 const BASE = import.meta.env.BASE_URL + 'data/';
 
@@ -47,8 +48,7 @@ export async function loadBroadcast(week?: string): Promise<Broadcast> {
     }
   }
   if (!b) throw new Error('개표 자료 파일을 받지 못했습니다');
-  // 투표지에는 짧은 번호만 있으니 이름을 채워 둔다
-  for (const d of b.districts) for (const s of d.stations) for (const c of s.ballot) c.name = d.names[c.id] ?? c.id;
+  prepare(b);
   return b;
 }
 

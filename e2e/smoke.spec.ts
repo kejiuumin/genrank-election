@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { B, NATIONAL, SAMPLE, watchErrors } from './helpers';
+import { B, NATIONAL, RESULTS, SAMPLE, watchErrors } from './helpers';
 
 // TC-F01, TC-F02, TC-N07: 모든 화면이 오류 없이 열리고 출처가 보인다
 const pages = [
@@ -42,4 +42,21 @@ test('TC-F19 주소의 ?week=로 그 주 방송을 고정해 보고, 홈에 1위
   await expect(page.locator('.footer')).toContainText(`측정 주 ${B.week}`);
   await expect(page.locator('.hero-fact')).toContainText(`질문 ${NATIONAL.length}개`);
   await expect(page.locator('.weeks a[aria-current]')).toHaveCount(1);
+});
+
+test('TC-F20 같은 브랜드 후보는 하나로 합쳐 세고 합친 사실을 밝힌다', async ({ page }) => {
+  const r = RESULTS.find((x) => x.district.merged?.length);
+  test.skip(!r, '합친 선거구 없음');
+  await page.goto(`./#/d/${r!.district.slug}`);
+  await page.getByRole('button', { name: '결과 바로 보기' }).click();
+  await expect(page.locator('.merged')).toContainText(r!.district.merged![0].aliases[0]);
+  const names = await page.locator('.bars .cand').allTextContents();
+  for (const a of r!.district.merged![0].aliases) expect(names).not.toContain(a);
+});
+
+test('TC-F21 속보 자막과 타일에 브랜드를 깎아내리는 말이 없다', async ({ page }) => {
+  await page.goto('./#/');
+  await expect(page.locator('.hero h1')).toBeVisible();
+  const text = (await page.locator('.ticker').textContent())! + (await page.locator('#board').textContent())!;
+  expect(text).not.toMatch(/낙선|독식|꺾고|장기집권|신승/);
 });
