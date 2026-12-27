@@ -1,12 +1,12 @@
 {
- "checkedAt": "2026-12-26T19:20:22.088Z",
+ "checkedAt": "2026-12-27T17:40:21.784Z",
  "source": "GenRank.com",
  "run": {
   "week": "2026-12-27",
   "status": "completed",
-  "total": 2939,
-  "completed": 2939,
-  "startedAt": "2026-12-26T15:10:09.603421+00:00",
-  "completedAt": "2026-12-26T16:29:18.411565+00:00"
+  "total": 500,
+  "completed": 500,
+  "startedAt": "2026-12-27T13:00:13.007095+00:00",
+  "completedAt": "2026-12-27T13:15:17.011899+00:00"
  }
 }
